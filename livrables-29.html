@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jeu 29 · Livrables · PSSI, PowerPoint MEWO</title>
 <style>
-  body { font-family: Calibri, Arial, sans-serif; margin: 0; color: #1F2A5C; background: #fff; }
+  body { font-family: Calibri, Arial, sans-serif; margin: 0; color: #1F2A5C; }
   header { background: #1F2A5C; color: #fff; padding: 12px 20px; font-weight: bold; }
   nav { display: flex; gap: 8px; padding: 10px 20px; border-bottom: 2px solid #56B4E9; }
-  nav button { padding: 8px 14px; border: 2px solid #1F2A5C; background: #fff; color: #1F2A5C; cursor: pointer; font-weight: bold; }
+  nav button, button.action { padding: 9px 14px; border: 2px solid #1F2A5C; background: #fff; color: #1F2A5C; cursor: pointer; font-weight: bold; }
   nav button[aria-pressed="true"] { background: #1F2A5C; color: #fff; }
-  main { padding: 16px 20px; max-width: 980px; }
-  section[hidden] { display: none; }
+  button.action { background: #56B4E9; }
+  button.action:disabled { background: #eee; border-color: #999; color: #555; cursor: not-allowed; }
+  main { padding: 16px 20px; max-width: 1000px; }
+  section[hidden], [hidden] { display: none !important; }
   fieldset { border: 1px solid #56B4E9; padding: 12px; margin-bottom: 12px; }
   label { display: block; margin: 6px 0 2px; font-weight: bold; }
-  input, select { padding: 6px; font-size: 15px; min-width: 260px; }
-  button.action { padding: 10px 16px; margin: 6px 6px 6px 0; border: 2px solid #1F2A5C; background: #56B4E9; color: #1F2A5C; font-weight: bold; cursor: pointer; }
-  button.action:disabled { background: #eee; border-color: #999; color: #555; cursor: not-allowed; }
+  input, select { padding: 6px; font-size: 15px; min-width: 240px; }
   .statut { font-weight: bold; margin: 8px 0; }
+  .voyant { display: inline-block; padding: 4px 10px; border: 2px solid #1F2A5C; font-weight: bold; }
   .avis { background: #FFF4E8; border-left: 6px solid #FF8A3D; padding: 8px 12px; margin: 8px 0; }
   table { border-collapse: collapse; width: 100%; margin-top: 8px; }
   th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; font-size: 14px; }
@@ -29,23 +30,23 @@
 <header>PSSI, PowerPoint MEWO · Livrables individuels</header>
 <nav role="tablist">
   <button id="tab-joueur" aria-pressed="true" data-vue="joueur">JOUEUR</button>
-  <button id="tab-tdc" aria-pressed="false" data-vue="tdc">TDC</button>
+  <button id="tab-tdc" aria-pressed="false" data-vue="tdc" hidden>TDC</button>
 </nav>
 <main>
 
 <!-- ================= JOUEUR ================= -->
 <section id="vue-joueur">
+  <p><span class="voyant" id="voyant-joueur" aria-live="polite">● Synchro : en attente</span></p>
   <fieldset>
     <legend>Mon identité (évaluation individuelle)</legend>
-    <label for="nom">Nom</label><input id="nom" autocomplete="family-name" required>
-    <label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name" required>
+    <label for="nom">Nom</label><input id="nom" autocomplete="family-name">
+    <label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name">
     <label for="pseudo">Pseudo (affiché au classement)</label><input id="pseudo">
   </fieldset>
 
   <fieldset>
-    <legend>Livrable en cours</legend>
-    <label for="choix-livrable">Exercice</label>
-    <select id="choix-livrable"></select>
+    <legend>Livrable de la diapositive projetée</legend>
+    <p id="titre-livrable" class="statut">Attendez que l'enseignant affiche la page « Livrable ».</p>
     <p id="consigne-livrable"></p>
     <p><a id="lien-modele" class="action" style="display:inline-block;text-decoration:none" download>1. Télécharger le modèle</a></p>
     <p class="statut" id="statut-modele"></p>
@@ -58,214 +59,409 @@
     <p><button class="action" id="btn-envoyer" disabled>2. Envoyer mon livrable</button></p>
     <p class="statut" id="statut-envoi" role="status"></p>
     <div class="avis" id="repli" hidden>
-      Envoi non confirmé. Utilisez le repli par mail : <a id="lien-repli" href="#">ouvrir mon mail</a>, puis joignez votre fichier vous-même.
+      Envoi non confirmé. Repli par mail : <a id="lien-repli" href="#">ouvrir mon mail</a>, puis joignez votre fichier vous-même.
     </div>
   </fieldset>
 </section>
 
-<!-- ================= TDC ================= -->
+<!-- ================= TDC (enseignant : #sid=…&role=tdc) ================= -->
 <section id="vue-tdc" hidden>
-  <p class="statut" id="statut-relais">Relais : connexion en cours…</p>
-  <p>Séance : <strong id="code-seance">—</strong></p>
+  <p><span class="voyant" id="voyant-tdc">● Relais : en attente</span>
+     Séance : <strong id="code-seance">—</strong></p>
+  <fieldset>
+    <legend>Plan B de synchro (règle 10)</legend>
+    <label for="plan-b">Numéro de diapositive affichée</label>
+    <input id="plan-b" type="number" min="1">
+    <p><button class="action" id="btn-plan-b">Afficher ce numéro</button>
+       <button class="action" id="btn-resync">Resynchroniser</button></p>
+    <p class="statut" id="diapo-courante">Diapositive courante : —</p>
+  </fieldset>
+
   <table>
     <thead><tr><th>Pseudo</th><th>Nom</th><th>Prénom</th><th>Exercice</th><th>Statut</th><th>Date d'envoi</th><th>Note</th></tr></thead>
     <tbody id="corps-suivi"></tbody>
   </table>
+
   <fieldset>
-    <legend>Notation d'un livrable (trois critères : 0, 2, 3 ou 5)</legend>
+    <legend>Notation (trois critères : 0, 2, 3 ou 5)</legend>
     <label for="notation-joueur">Étudiant</label><select id="notation-joueur"></select>
-    <label for="notation-livrable">Exercice</label>
-    <select id="notation-livrable"><option value="ex1">Exercice 1</option><option value="ex2">Exercice 2</option><option value="ex3">Exercice 3</option><option value="ex4">Exercice 4</option><option value="ex5">Exercice 5</option></select>
-    <label for="c1">Pertinence</label><select id="c1"><option value="0">0</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
-    <label for="c2">Méthode</label><select id="c2"><option value="0">0</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
-    <label for="c3">Qualité</label><select id="c3"><option value="0">0</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
+    <label for="notation-livrable">Exercice</label><select id="notation-livrable"></select>
+    <label for="c1">Pertinence</label><select id="c1"><option>0</option><option>2</option><option>3</option><option>5</option></select>
+    <label for="c2">Méthode</label><select id="c2"><option>0</option><option>2</option><option>3</option><option>5</option></select>
+    <label for="c3">Qualité</label><select id="c3"><option>0</option><option>2</option><option>3</option><option>5</option></select>
     <p><button class="action" id="btn-noter">Enregistrer la note</button></p>
   </fieldset>
-  <p><button class="action" id="btn-exporter">Télécharger les livrables reçus (.zip)</button></p>
+
+  <fieldset>
+    <legend>Contrôle avant séance</legend>
+    <p><button class="action" id="btn-test">Test de transfert (300 Ko, aller-retour)</button></p>
+    <p class="statut" id="statut-test" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Export et remise à zéro</legend>
+    <p><button class="action" id="btn-exporter">Exporter (.xlsx et fichiers, .zip)</button></p>
+    <p><button class="action" id="btn-reset">Nouvelle partie (remise à zéro)</button></p>
+    <p class="statut" id="statut-tdc" role="status"></p>
+  </fieldset>
 </section>
 
 </main>
-<footer>© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Source : production de l'auteur (convention livrables-modèles).</footer>
+<footer>© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Source : production de l'auteur (convention livrables-modèles et convention JeuxLive).</footer>
 
-<script>var AC = {};</script>
 <script src="moteur/transport/relais.js"></script>
 <script src="moteur/moteur/livrables.js"></script>
 <script src="moteur/moteur/export.js"></script>
 <script src="config-seance.js" onerror="window.CONFIG_SEANCE = {}"></script>
 <script>
 (function () {
-  const L = AC.LIVRABLES, EX = (typeof module === 'undefined' && window.JeuxLiveExport) || null;
+  const L = AC.LIVRABLES, EX = window.JeuxLiveExport;
   const CFG = window.CONFIG_SEANCE || {};
-  // Codes de séance : au moins 6 caractères (règle 40). Lus dans le lien : #sid=XXXXXX
-  const sid = (AC.hash().sid || '').replace(/[^a-zA-Z0-9]/g, '');
-  const SESSION_OK = sid.length >= 6;
-  const relay = SESSION_OK ? new AC.Relay(undefined, sid) : null;
+  const h = AC.hash();
+  const sid = (h.sid || '').replace(/[^a-zA-Z0-9]/g, '');
+  const TDC = h.role === 'tdc';
+  const relay = sid.length >= 6 ? new AC.Relay(undefined, sid) : null;   // règle 40 : 6 caractères minimum
+  const tF = f => 'ac' + sid + 'f' + f;                                    // un sujet de relais par fichier livré
+  const ACK_MS = 30000;
 
-  // Livrables de la séance, à compléter : une page « Livrable » du PowerPoint par entrée.
+  // Livrables : un par page « Livrable » du PowerPoint. L'identifiant est lu dans l'étiquette AC_Q de la diapositive.
   const LIVRABLES = L.declarer([
-    { id: 'ex1', exercice: 1, titre: 'Identification des cybermenaces', chapitre: 'Chapitre 1', item: 'Identification des principales cybermenaces', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-1-cybermenaces.docx', nomFichier: '29-modele-exercice-1-cybermenaces.docx', consigne: 'Au moins huit cybermenaces, avec source, valeur métier et impact.' },
-    { id: 'ex2', exercice: 2, titre: 'Analyse des risques', chapitre: 'Chapitre 2', item: 'Processus d\'analyse des risques', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-2-analyse-des-risques.docx', nomFichier: '29-modele-exercice-2-analyse-des-risques.docx', consigne: 'Gravité, vraisemblance, G × V et mesure ; seuil à 6.' },
-    { id: 'ex3', exercice: 3, titre: 'Rédaction d\'une politique de sécurité', chapitre: 'Chapitre 3', item: 'Principes de rédaction d\'une politique de sécurité', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-3-politique-de-securite.docx', nomFichier: '29-modele-exercice-3-politique-de-securite.docx', consigne: 'La PSSI de TéléSuivi, sept sections.' },
-    { id: 'ex4', exercice: 4, titre: 'Conformité aux normes de cybersécurité', chapitre: 'Chapitre 4', item: 'Conformité aux normes et réglementations', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-4-conformite.docx', nomFichier: '29-modele-exercice-4-conformite.docx', consigne: 'Convergences, écarts, mesures correctives, responsables.' },
-    { id: 'ex5', exercice: 5, titre: 'Gestion des incidents de sécurité', chapitre: 'Chapitre 5', item: 'Réponse aux incidents de sécurité', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-5-gestion-incidents.docx', nomFichier: '29-modele-exercice-5-gestion-incidents.docx', consigne: 'Phases de réponse et retour d\'expérience.' },
+    { id: 'ex1', exercice: 1, titre: 'Identification des cybermenaces', chapitre: 'Chapitre 1', item: 'Identification des principales cybermenaces', modeleUrl: 'modeles/29-modele-exercice-1-cybermenaces.docx', nomFichier: '29-modele-exercice-1-cybermenaces.docx', consigne: 'Au moins huit cybermenaces, avec source, valeur métier et impact.' },
+    { id: 'ex2', exercice: 2, titre: 'Analyse des risques', chapitre: 'Chapitre 2', item: 'Processus d\'analyse des risques', modeleUrl: 'modeles/29-modele-exercice-2-analyse-des-risques.docx', nomFichier: '29-modele-exercice-2-analyse-des-risques.docx', consigne: 'Gravité, vraisemblance, G × V et mesure ; seuil à 6.' },
+    { id: 'ex3', exercice: 3, titre: 'Rédaction d\'une politique de sécurité', chapitre: 'Chapitre 3', item: 'Principes de rédaction d\'une politique de sécurité', modeleUrl: 'modeles/29-modele-exercice-3-politique-de-securite.docx', nomFichier: '29-modele-exercice-3-politique-de-securite.docx', consigne: 'La PSSI de TéléSuivi, sept sections.' },
+    { id: 'ex4', exercice: 4, titre: 'Conformité aux normes de cybersécurité', chapitre: 'Chapitre 4', item: 'Conformité aux normes et réglementations', modeleUrl: 'modeles/29-modele-exercice-4-conformite.docx', nomFichier: '29-modele-exercice-4-conformite.docx', consigne: 'Convergences, écarts, mesures correctives, responsables.' },
+    { id: 'ex5', exercice: 5, titre: 'Gestion des incidents de sécurité', chapitre: 'Chapitre 5', item: 'Réponse aux incidents de sécurité', modeleUrl: 'modeles/29-modele-exercice-5-gestion-incidents.docx', nomFichier: '29-modele-exercice-5-gestion-incidents.docx', consigne: 'Phases de réponse et retour d\'expérience.' },
   ]);
 
-  // Identité de cette fenêtre : un identifiant par navigateur, conservé pour la session.
-  let pid = sessionStorage.getItem('pid29'); if (!pid) { pid = AC.rid(10); sessionStorage.setItem('pid29', pid); }
-  const suivi = new Map();           // état TDC
-  const pseudos = new Map();         // pid -> pseudo
-  const notes = new Map();           // notes saisies par l'enseignant : pid|id -> [c1, c2, c3]
-  const sel = (v) => ['0','2','3','5'].map(x => `<option value="${x}"${String(v)===x?' selected':''}>${x}</option>`).join('');
-  const fichiers = new Map();        // fichiers reçus (TDC) : pid|id -> { nom, prenom, nomFichier, date, base64 }
-  const enCours = new Map();         // fragments reçus : fid -> { n, parts: [], meta }
+  // ================= Stockage TDC (IndexedDB) =================
+  // Tout ce que reçoit ou saisit la TDC est écrit ici AVANT d'être confirmé : téléchargements, fichiers, notes.
+  let db = null;
+  function ouvrirBase() {
+    return new Promise((ok, ko) => {
+      const r = indexedDB.open('livrables-29-' + sid, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('enregistrements', { keyPath: 'cle' });
+      r.onsuccess = () => { db = r.result; ok(); };
+      r.onerror = () => ko(r.error);
+    });
+  }
+  function enregistrer(rec) {
+    return new Promise((ok, ko) => {
+      const tx = db.transaction('enregistrements', 'readwrite');
+      tx.objectStore('enregistrements').put(rec);
+      tx.oncomplete = () => ok();
+      tx.onerror = () => ko(tx.error);
+      tx.onabort = () => ko(tx.error);
+    });
+  }
+  function tout() {
+    return new Promise((ok, ko) => {
+      const r = db.transaction('enregistrements').objectStore('enregistrements').getAll();
+      r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
+    });
+  }
+  function effacerTout() {
+    return new Promise((ok, ko) => {
+      const tx = db.transaction('enregistrements', 'readwrite');
+      tx.objectStore('enregistrements').clear();
+      tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error);
+    });
+  }
 
-  // ---------- Vue joueur ----------
-  const choix = document.getElementById('choix-livrable');
-  for (const l of LIVRABLES.values()) choix.add(new Option(`Exercice ${l.exercice} : ${l.titre}`, l.id));
-  const montrer = () => {
-    const l = LIVRABLES.get(choix.value);
-    document.getElementById('consigne-livrable').textContent = l.consigne + ' Chapitre : ' + l.chapitre + ' · ' + l.item + '.';
+  const suivi = new Map(), pseudos = new Map(), notes = new Map(), fichiers = new Map(), livraisons = new Map();
+  let dernierSignal = 0, livrableCourant = null;
+
+  // ================= Vue JOUEUR =================
+  function afficherLivrable(id) {
+    const l = LIVRABLES.get(id);
+    if (!l) return;
+    livrableCourant = l;
+    document.getElementById('titre-livrable').textContent = `Exercice ${l.exercice} : ${l.titre}`;
+    document.getElementById('consigne-livrable').textContent = `${l.consigne} Chapitre : ${l.chapitre} · ${l.item}.`;
     const a = document.getElementById('lien-modele'); a.href = l.modeleUrl; a.setAttribute('download', l.nomFichier);
-    document.getElementById('statut-modele').textContent = '● Modèle non téléchargé (à télécharger avant l\'envoi)';
-  };
-  choix.addEventListener('change', montrer); montrer();
-
+    document.getElementById('statut-modele').textContent = '● Modèle non téléchargé';
+    document.getElementById('btn-envoyer').disabled = true;
+    document.getElementById('statut-envoi').textContent = '';
+    document.getElementById('repli').hidden = true;
+  }
   document.getElementById('lien-modele').addEventListener('click', () => {
-    const l = LIVRABLES.get(choix.value);
-    L.telechargement(new Map(), pid, l.id);
-    if (relay) relay.post(relay.tP, { k: 'dl', pid, id: l.id, pseudo: identite().pseudo });
+    if (!livrableCourant || !relay) return;
+    relay.post(relay.tP, { k: 'dl', pid, id: livrableCourant.id, pseudo: identite().pseudo });
     document.getElementById('statut-modele').textContent = '✓ Modèle téléchargé';
   });
+  document.getElementById('fichier').addEventListener('change', e => {
+    document.getElementById('btn-envoyer').disabled = !(e.target.files.length && livrableCourant && !envoyesJoueur.has(livrableCourant.id));
+  });
 
-  const fichierInput = document.getElementById('fichier'), btnEnvoyer = document.getElementById('btn-envoyer');
-  fichierInput.addEventListener('change', () => { btnEnvoyer.disabled = !fichierInput.files.length; });
-
+  let pid = sessionStorage.getItem('pid29');
+  if (!pid) { pid = AC.rid(10); sessionStorage.setItem('pid29', pid); }
   const identite = () => ({ nom: document.getElementById('nom').value, prenom: document.getElementById('prenom').value, pseudo: document.getElementById('pseudo').value });
   const base64 = buf => { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
-  const envoye = new Set();          // livrables déjà reçus par la TDC (côté joueur)
+  const envoyesJoueur = new Set(), attente = new Map();
 
-  btnEnvoyer.addEventListener('click', async () => {
-    const id = identite(), l = LIVRABLES.get(choix.value), f = fichierInput.files[0];
-    if (!L.enteteComplete(id)) { document.getElementById('statut-envoi').textContent = '✗ Nom et prénom requis avant l\'envoi.'; return; }
-    if (envoye.has(l.id)) return;
-    if (!f) return;
-    const ok = window.confirm(`Envoyer « ${f.name} » pour l'exercice ${l.exercice} ?\nL'envoi est définitif : vous ne pourrez pas le renvoyer.`);
-    if (!ok) return;
-    btnEnvoyer.disabled = true;
-    document.getElementById('statut-envoi').textContent = '● Envoi en cours…';
+  document.getElementById('btn-envoyer').addEventListener('click', async () => {
+    const id = identite(), l = livrableCourant, f = document.getElementById('fichier').files[0];
+    const statut = t => document.getElementById('statut-envoi').textContent = t;
+    if (!L.enteteComplete(id)) { statut('✗ Nom et prénom requis avant l\'envoi.'); return; }
+    if (!l || !f || envoyesJoueur.has(l.id)) return;
+    if (!window.confirm(`Envoyer « ${f.name} » pour l'exercice ${l.exercice} ?\nL'envoi est définitif.`)) return;
+    const btn = document.getElementById('btn-envoyer'); btn.disabled = true;
+    statut('● Envoi en cours…');
     const contenu = base64(await f.arrayBuffer());
-    const fid = AC.rid(10), T = 2500;
-    const parts = contenu.match(/.{1,3000}/g) || [];
-    const meta = { k: 'lvf', fid, pid, id: l.id, pseudo: id.pseudo, nom: id.nom.trim(), prenom: id.prenom.trim(), nomFichier: f.name, date: new Date().toISOString().slice(0, 16).replace('T', ' ') };
-    relayPending.set(fid, { l, parts, meta, ack: null });
-    for (let i = 0; i < parts.length; i++) if (relay) await relay.post(relay.tP, Object.assign({}, meta, { n: parts.length, i, d: parts[i] }));
+    const fid = AC.rid(12), morceaux = L.decouper(contenu, AC.CH);     // 1 500 caractères par message
+    attente.set(fid, { l });
+    if (relay) {
+      // 1) en-tête sur le sujet de la séance ; 2) morceaux sur le sujet propre à ce fichier
+      await relay.post(relay.tP, { k: 'lvh', fid, pid, id: l.id, pseudo: id.pseudo, nom: id.nom.trim(), prenom: id.prenom.trim(), nomFichier: f.name, date: new Date().toISOString().slice(0, 16).replace('T', ' '), n: morceaux.length });
+      for (let i = 0; i < morceaux.length; i++) await relay.post(tF(fid), { fid, i, n: morceaux.length, d: morceaux[i] });
+    }
     setTimeout(() => {
-      const p = relayPending.get(fid);
-      if (p && p.ack === null) {
-        document.getElementById('statut-envoi').textContent = '✗ Envoi non confirmé par la TDC.';
-        document.getElementById('repli').hidden = false;
-        if (CFG.mailRepli) {
-          const sujet = encodeURIComponent(`Livrable ${l.id} · ${id.nom} ${id.prenom}`);
-          const corps = encodeURIComponent(`Joindre le fichier « ${f.name} » à ce message.\nNom : ${id.nom}\nPrénom : ${id.prenom}`);
-          document.getElementById('lien-repli').href = `mailto:${CFG.mailRepli}?subject=${sujet}&body=${corps}`;
-        } else {
-          document.getElementById('lien-repli').removeAttribute('href');
-          document.getElementById('lien-repli').textContent = 'adresse de repli non configurée';
-        }
-        btnEnvoyer.disabled = false;
-      }
-    }, T * 6);
+      if (!attente.has(fid)) return;                                   // accusé reçu entre-temps
+      attente.delete(fid);
+      statut('✗ Envoi non confirmé par la TDC.');
+      document.getElementById('repli').hidden = false;
+      const lien = document.getElementById('lien-repli');
+      if (CFG.mailRepli) {
+        lien.href = `mailto:${CFG.mailRepli}?subject=${encodeURIComponent(`Livrable ${l.id} · ${id.nom} ${id.prenom}`)}&body=${encodeURIComponent(`Joindre « ${f.name} » à ce message.\nNom : ${id.nom}\nPrénom : ${id.prenom}`)}`;
+        lien.textContent = 'ouvrir mon mail';
+      } else { lien.removeAttribute('href'); lien.textContent = 'adresse de repli non configurée'; }
+      btn.disabled = false;
+    }, ACK_MS);
   });
-  const relayPending = new Map();
 
-  // ---------- Vue TDC ----------
+  function accuse(o) {
+    if (!o || o.k !== 'ack' || o.pid !== pid) return;
+    const a = attente.get(o.fid); if (!a) return;
+    attente.delete(o.fid);
+    const statut = t => document.getElementById('statut-envoi').textContent = t;
+    if (o.ok) {
+      envoyesJoueur.add(a.l.id);
+      statut('✓ Livrable reçu par la TDC. Envoi définitif.');
+      document.getElementById('repli').hidden = true;
+      document.getElementById('btn-envoyer').disabled = true;
+    } else {
+      statut('✗ Refusé : ' + o.raison);
+      document.getElementById('btn-envoyer').disabled = false;
+    }
+  }
+
+  // Remise à zéro (règle 23) : le joueur revient à l'écran d'accueil, ses saisies locales sont effacées.
+  function remettreJoueur() {
+    ['nom', 'prenom', 'pseudo'].forEach(i => document.getElementById(i).value = '');
+    document.getElementById('fichier').value = '';
+    envoyesJoueur.clear(); attente.clear(); livrableCourant = null;
+    document.getElementById('titre-livrable').textContent = 'Attendez que l\'enseignant affiche la page « Livrable ».';
+    document.getElementById('consigne-livrable').textContent = '';
+    document.getElementById('statut-envoi').textContent = '';
+    document.getElementById('statut-modele').textContent = '';
+    document.getElementById('repli').hidden = true;
+    document.getElementById('btn-envoyer').disabled = true;
+    pid = AC.rid(10); sessionStorage.setItem('pid29', pid);
+  }
+
+  // ================= Synchro avec la diapositive (sujet « s », message k = S) =================
+  // Le sujet ne garde que la dernière diapositive : à l'ouverture, le joueur voit la diapositive en cours.
+  function signalDiapo(o) {
+    if (!o || o.k !== 'S') return;
+    dernierSignal = Date.now();
+    document.getElementById('diapo-courante').textContent = 'Diapositive courante : ' + o.n;
+    if (o.g && LIVRABLES.has(o.g)) afficherLivrable(o.g);
+    voyant();
+  }
+  function voyant() {
+    const age = Date.now() - dernierSignal;
+    const v = !dernierSignal ? '● Synchro : en attente' : age < 30000 ? '✓ Synchro : OK' : '▲ Synchro : secours (signal ancien)';
+    document.getElementById('voyant-joueur').textContent = v;
+    document.getElementById('voyant-tdc').textContent = relay && relay.wsUp() ? '✓ Relais : connecté (WebSocket)' : '▲ Relais : secours ntfy ou coupé';
+  }
+  setInterval(voyant, 5000);
+
+  // ================= Vue TDC =================
   const corps = document.getElementById('corps-suivi');
   function rafraichir() {
     corps.innerHTML = '';
     const joueurs = [...pseudos.keys()].map(p => ({ pid: p, pseudo: pseudos.get(p) }));
     for (const r of L.tableauSuivi(joueurs, suivi, LIVRABLES)) {
-      const id = Array.from(LIVRABLES.values()).find(l => l.exercice === r.exercice).id;
-      const pid = joueurs.find(j => j.pseudo === r.pseudo).pid;
-      const cr = notes.get(pid + '|' + id);
+      const j = joueurs.find(x => x.pseudo === r.pseudo);
+      const l = Array.from(LIVRABLES.values()).find(x => x.exercice === r.exercice);
+      const cr = notes.get(j.pid + '|' + l.id);
       const sn = cr ? L.noteLivrable(cr) : null;
       const tr = document.createElement('tr');
       [r.pseudo, r.nom, r.prenom, `Exercice ${r.exercice}`, r.statut, r.date, sn === null ? '— (non noté)' : sn + ' / 20'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
       corps.appendChild(tr);
     }
-    const sel_j = document.getElementById('notation-joueur');
-    const cur = sel_j.value; sel_j.innerHTML = '';
-    for (const p of pseudos.keys()) sel_j.add(new Option(pseudos.get(p), p));
-    if (cur) sel_j.value = cur;
+    const sj = document.getElementById('notation-joueur'), cur = sj.value; sj.innerHTML = '';
+    for (const p of pseudos.keys()) sj.add(new Option(pseudos.get(p), p));
+    if (cur) sj.value = cur;
+    const sl = document.getElementById('notation-livrable');
+    if (!sl.options.length) for (const l of LIVRABLES.values()) sl.add(new Option(`Exercice ${l.exercice}`, l.id));
   }
-  function noterMessage() {
-    const pid = document.getElementById('notation-joueur').value;
-    const id = document.getElementById('notation-livrable').value;
-    const cr = ['c1','c2','c3'].map(k => +document.getElementById(k).value);
-    notes.set(pid + '|' + id, cr);
+
+  // Un téléchargement du modèle (k = dl)
+  async function traiterDl(o) {
+    pseudos.set(o.pid, o.pseudo);
+    L.telechargement(suivi, o.pid, o.id);
+    await enregistrer({ cle: 'dl|' + o.pid + '|' + o.id, type: 'dl', pid: o.pid, id: o.id, pseudo: o.pseudo });
     rafraichir();
   }
-  function tdcMessage(o) {
+
+  // En-tête d'un envoi (k = lvh) : on ouvre le sujet propre à ce fichier et on attend tous ses morceaux.
+  function ouvrirLivraison(meta) {
+    if (livraisons.has(meta.fid)) return;
+    const entree = { meta, r: L.reassembleur(), fini: false };
+    livraisons.set(meta.fid, entree);
+    relay.sub(tF(meta.fid), 0, o => {
+      if (!o || o.fid !== meta.fid || entree.fini) return;
+      const contenu = entree.r.recevoir(o);
+      if (contenu == null) return;
+      entree.fini = true;
+      finaliser(meta, contenu);
+    }, () => voyant());
+  }
+
+  // Validation, écriture sur disque, puis accusé. Rien n'est confirmé avant l'écriture.
+  async function finaliser(meta, contenu) {
+    const cle = meta.pid + '|' + meta.id;
+    const ack = (ok, raison) => relay && relay.post(relay.tA, { k: 'ack', pid: meta.pid, fid: meta.fid, ok, raison: raison || '' });
+    if (fichiers.has(cle)) return ack(true);                            // rejeu d'un envoi déjà reçu
+    if (!L.enteteComplete(meta) || !contenu) return ack(false, 'en-tête ou fichier vide');
+    const rec = { cle, type: 'fic', pid: meta.pid, id: meta.id, pseudo: meta.pseudo, nom: meta.nom.trim(), prenom: meta.prenom.trim(), nomFichier: meta.nomFichier, date: meta.date, contenu };
+    try { await enregistrer(rec); }
+    catch (e) { return ack(false, 'écriture impossible sur la TDC, renvoyez'); }
+    const res = L.envoyer(suivi, meta.pid, meta.id, { nom: rec.nom, prenom: rec.prenom, nomFichier: rec.nomFichier, contenu, date: rec.date });
+    if (!res.ok) return ack(false, res.raison);
+    pseudos.set(meta.pid, meta.pseudo);
+    fichiers.set(cle, rec);
+    ack(true);
+    document.getElementById('statut-tdc').textContent = `✓ Livrable enregistré : ${rec.nom} ${rec.prenom}, exercice ${LIVRABLES.get(meta.id).exercice}.`;
+    rafraichir();
+  }
+
+  async function tdcMessage(o) {
     if (!o || !o.k) return;
-    if (o.pseudo) pseudos.set(o.pid, o.pseudo);
-    if (o.k === 'dl') { L.telechargement(suivi, o.pid, o.id); rafraichir(); return; }
-    if (o.k === 'lvf') {
-      let f = enCours.get(o.fid); if (!f) { f = { n: o.n, parts: [], meta: o }; enCours.set(o.fid, f); }
-      f.parts[o.i] = o.d;
-      if (f.parts.filter(x => x != null).length < f.n) return;
-      enCours.delete(o.fid);
-      const contenu = f.parts.join('');
-      const r = L.envoyer(suivi, o.pid, o.id, { nom: o.nom, prenom: o.prenom, nomFichier: o.nomFichier, contenu, date: o.date });
-      if (r.ok) fichiers.set(o.pid + '|' + o.id, { nom: o.nom, prenom: o.prenom, nomFichier: o.nomFichier, date: o.date, base64: contenu });
-      if (relay) relay.post(relay.tS, { k: 'ack', fid: o.fid, ok: r.ok, raison: r.raison || '' });
-      rafraichir();
-    }
-  }
-  function joueurMessage(o) {
-    if (!o || o.k !== 'ack') return;
-    const p = relayPending.get(o.fid); if (!p) return;
-    p.ack = o.ok;
-    if (o.ok) {
-      envoye.add(p.l.id);
-      document.getElementById('statut-envoi').textContent = '✓ Livrable reçu par la TDC. Envoi définitif.';
-      document.getElementById('repli').hidden = true;
-      btnEnvoyer.disabled = true;
-    } else {
-      document.getElementById('statut-envoi').textContent = '✗ Refusé : ' + o.raison;
-      btnEnvoyer.disabled = false;
-    }
+    if (o.k === 'dl') return traiterDl(o);
+    if (o.k === 'lvh') return ouvrirLivraison(o);
   }
 
-  // Abonnements relais : TDC écoute le canal joueur ; joueur écoute les accusés de réception.
-  if (relay) {
+  // Relecture au chargement : tout ce qui a été enregistré est rétabli.
+  async function chargerEnregistrements() {
+    for (const rec of await tout()) {
+      if (rec.type === 'dl') { pseudos.set(rec.pid, rec.pseudo); L.telechargement(suivi, rec.pid, rec.id); }
+      else if (rec.type === 'note') notes.set(rec.cle.slice(5), rec.c);
+      else {
+        pseudos.set(rec.pid, rec.pseudo);
+        fichiers.set(rec.cle, rec);
+        L.envoyer(suivi, rec.pid, rec.id, { nom: rec.nom, prenom: rec.prenom, nomFichier: rec.nomFichier, contenu: rec.contenu, date: rec.date });
+      }
+    }
+    rafraichir();
+  }
+
+  // Plan B : l'enseignant saisit le numéro de la diapositive affichée.
+  document.getElementById('btn-plan-b').addEventListener('click', () => {
+    const n = +document.getElementById('plan-b').value;
+    if (!n) return;
+    const g = null;   // plan B : seul le numéro est connu, pas l'identifiant du livrable
+    signalDiapo({ k: 'S', n, g, ts: Date.now() / 1000 });
+    document.getElementById('statut-tdc').textContent = 'Plan B : diapositive ' + n + ' saisie à la main.';
+  });
+  document.getElementById('btn-resync').addEventListener('click', () => { if (relay) relay.resync(); voyant(); });
+
+  // Notation : trois critères, enregistrés sur disque.
+  document.getElementById('btn-noter').addEventListener('click', () => {
+    const pidN = document.getElementById('notation-joueur').value, idN = document.getElementById('notation-livrable').value;
+    if (!pidN) return;
+    const c = ['c1', 'c2', 'c3'].map(k => +document.getElementById(k).value);
+    notes.set(pidN + '|' + idN, c);
+    enregistrer({ cle: 'note|' + pidN + '|' + idN, type: 'note', c }).catch(() => alert('Note non enregistrée : écriture impossible.'));
+    rafraichir();
+  });
+
+  // Test de transfert : la TDC envoie 300 Ko par le même chemin qu'un étudiant, puis vérifie le contenu reçu.
+  document.getElementById('btn-test').addEventListener('click', async () => {
+    const st = t => document.getElementById('statut-test').textContent = t;
+    if (!relay) { st('✗ Code de séance absent ou trop court.'); return; }
+    const octets = new Uint8Array(300 * 1024); for (let i = 0; i < octets.length; i++) octets[i] = i % 251;
+    const contenu = base64(octets.buffer);
+    const fid = 'test' + AC.rid(8), morceaux = L.decouper(contenu, AC.CH), r = L.reassembleur(), t0 = Date.now();
+    relay.sub(tF(fid), 0, o => {
+      if (!o || o.fid !== fid) return;
+      const recu = r.recevoir(o);
+      if (recu == null) return;
+      const dt = ((Date.now() - t0) / 1000).toFixed(1);
+      st(recu === contenu ? `✓ Test réussi : 300 Ko, ${morceaux.length} messages, intacts, en ${dt} s.` : '✗ Test échoué : contenu reçu différent. Ne pas utiliser la TDC en séance.');
+    }, () => voyant());
+    st('● Test en cours…');
+    for (let i = 0; i < morceaux.length; i++) await relay.post(tF(fid), { fid, i, n: morceaux.length, d: morceaux[i] });
+  });
+
+  // Export : un classeur .xlsx (une feuille) et les fichiers reçus, dans un zip.
+  let exporte = false;
+  document.getElementById('btn-exporter').addEventListener('click', () => {
+    if (!EX) return;
+    const lignes = [['Pseudo', 'Nom', 'Prénom', 'Exercice', 'Statut', 'Date d\'envoi', 'Pertinence', 'Méthode', 'Qualité', 'Note sur 20', 'Fichier']];
+    const joueurs = [...pseudos.keys()].map(p => ({ pid: p, pseudo: pseudos.get(p) }));
+    for (const r of L.tableauSuivi(joueurs, suivi, LIVRABLES)) {
+      const j = joueurs.find(x => x.pseudo === r.pseudo);
+      const l = Array.from(LIVRABLES.values()).find(x => x.exercice === r.exercice);
+      const cr = notes.get(j.pid + '|' + l.id);
+      const rec = fichiers.get(j.pid + '|' + l.id);
+      lignes.push([r.pseudo, r.nom, r.prenom, `Exercice ${r.exercice}`, r.statut, r.date, cr ? cr[0] : '', cr ? cr[1] : '', cr ? cr[2] : '', L.noteLivrable(cr) ?? '', rec ? rec.nomFichier : '']);
+    }
+    const xlsx = EX.xlsxBuild([{ name: 'Livrables', rows: lignes, widths: [16, 18, 18, 16, 24, 18, 12, 12, 12, 14, 40], filter: true }]);
+    const contenus = [{ name: '29-livrables.xlsx', data: xlsx }];
+    for (const rec of fichiers.values()) {
+      const ex = LIVRABLES.get(rec.id).exercice;
+      contenus.push({ name: `29-ex${ex}-${rec.nom}-${rec.prenom}-${rec.nomFichier}`.replace(/\s+/g, '_'), data: Uint8Array.from(atob(rec.contenu), c => c.charCodeAt(0)) });
+    }
+    const zip = EX.zipStore(contenus);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+    a.download = `29-livrables-${new Date().toISOString().slice(0, 10)}.zip`;
+    a.click();
+    exporte = true;
+    document.getElementById('statut-tdc').textContent = '✓ Export téléchargé. Conservez-le avant toute remise à zéro.';
+  });
+
+  // Nouvelle partie : export ou confirmation explicite exigés ; efface tout, dans tous les écrans.
+  document.getElementById('btn-reset').addEventListener('click', async () => {
+    if (fichiers.size && !exporte && !window.confirm('Des livrables n\'ont pas été exportés et seront effacés. Continuer quand même ?')) return;
+    if (!window.confirm('Nouvelle partie : tout est remis à zéro dans tous les écrans. Confirmer ?')) return;
+    await effacerTout();
+    fichiers.clear(); suivi.clear(); pseudos.clear(); notes.clear(); livraisons.clear(); exporte = false;
+    if (relay) relay.post(relay.tA, { k: 'reset' });
+    rafraichir();
+    document.getElementById('statut-tdc').textContent = 'Nouvelle partie lancée : les joueurs sont renvoyés à l\'accueil.';
+  });
+
+  // ================= Démarrage =================
+  async function demarrer() {
+    if (!relay) {
+      document.getElementById('voyant-joueur').textContent = '✗ Séance absente : ouvrez le lien fourni par l\'enseignant.';
+      document.getElementById('voyant-tdc').textContent = '✗ Code de séance absent ou trop court (6 caractères).';
+      return;
+    }
     document.getElementById('code-seance').textContent = sid;
-    relay.sub(relay.tP, 0, tdcMessage, s => { document.getElementById('statut-relais').textContent = s === 'ok' ? '✓ relais connecté' : '● relais en reconnexion'; });
-    relay.sub(relay.tS, 0, joueurMessage, () => {});
-  } else {
-    document.getElementById('statut-relais').textContent = '✗ Code de séance absent ou trop court (6 caractères minimum).';
+    relay.sub(relay.tS, 0, signalDiapo, () => voyant());
+    relay.sub(relay.tA, 0, m => { accuse(m); if (m && m.k === 'reset') remettreJoueur(); }, () => voyant());
+    if (TDC) {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+      await ouvrirBase();
+      await chargerEnregistrements();
+      relay.sub(relay.tP, 0, tdcMessage, () => voyant());
+    }
   }
 
-  document.getElementById('btn-noter').addEventListener('click', noterMessage);
-
-  // Onglets : JOUEUR, TDC
+  // Un joueur ne voit que l'onglet JOUEUR ; la TDC (#sid=…&role=tdc) ouvre directement la TDC.
+  if (TDC) {
+    document.getElementById('tab-tdc').hidden = false;
+    document.getElementById('tab-tdc').click();
+  }
   document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
     document.getElementById('vue-joueur').hidden = b.dataset.vue !== 'joueur';
     document.getElementById('vue-tdc').hidden = b.dataset.vue !== 'tdc';
   }));
-
-  // Export des livrables reçus : un zip, les fichiers nommés par exercice et par étudiant.
-  document.getElementById('btn-exporter').addEventListener('click', () => {
-    if (!EX) return;
-    const files = [];
-    for (const [cle, f] of fichiers) {
-      const id = cle.split('|')[1], l = LIVRABLES.get(id);
-      const nom = `29-ex${l.exercice}-${f.nom}-${f.prenom}-${f.nomFichier}`.replace(/\s+/g, '_');
-      files.push({ name: nom, data: Uint8Array.from(atob(f.base64), c => c.charCodeAt(0)) });
-    }
-    const zip = EX.zipStore(files);
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
-    a.download = `29-livrables-${new Date().toISOString().slice(0, 10)}.zip`; a.click();
-  });
+  demarrer();
 })();
 </script>
 </body>
