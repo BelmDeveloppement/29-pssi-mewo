@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeu 29 · Livrables · PSSI, PowerPoint MEWO</title>
+<style>
+  body { font-family: Calibri, Arial, sans-serif; margin: 0; color: #1F2A5C; background: #fff; }
+  header { background: #1F2A5C; color: #fff; padding: 12px 20px; font-weight: bold; }
+  nav { display: flex; gap: 8px; padding: 10px 20px; border-bottom: 2px solid #56B4E9; }
+  nav button { padding: 8px 14px; border: 2px solid #1F2A5C; background: #fff; color: #1F2A5C; cursor: pointer; font-weight: bold; }
+  nav button[aria-pressed="true"] { background: #1F2A5C; color: #fff; }
+  main { padding: 16px 20px; max-width: 980px; }
+  section[hidden] { display: none; }
+  fieldset { border: 1px solid #56B4E9; padding: 12px; margin-bottom: 12px; }
+  label { display: block; margin: 6px 0 2px; font-weight: bold; }
+  input, select { padding: 6px; font-size: 15px; min-width: 260px; }
+  button.action { padding: 10px 16px; margin: 6px 6px 6px 0; border: 2px solid #1F2A5C; background: #56B4E9; color: #1F2A5C; font-weight: bold; cursor: pointer; }
+  button.action:disabled { background: #eee; border-color: #999; color: #555; cursor: not-allowed; }
+  .statut { font-weight: bold; margin: 8px 0; }
+  .avis { background: #FFF4E8; border-left: 6px solid #FF8A3D; padding: 8px 12px; margin: 8px 0; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; font-size: 14px; }
+  th { background: #1F2A5C; color: #fff; }
+  footer { font-size: 12px; color: #555; padding: 16px 20px; }
+</style>
+</head>
+<body>
+<header>PSSI, PowerPoint MEWO · Livrables individuels</header>
+<nav role="tablist">
+  <button id="tab-joueur" aria-pressed="true" data-vue="joueur">JOUEUR</button>
+  <button id="tab-tdc" aria-pressed="false" data-vue="tdc">TDC</button>
+</nav>
+<main>
+
+<!-- ================= JOUEUR ================= -->
+<section id="vue-joueur">
+  <fieldset>
+    <legend>Mon identité (évaluation individuelle)</legend>
+    <label for="nom">Nom</label><input id="nom" autocomplete="family-name" required>
+    <label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name" required>
+    <label for="pseudo">Pseudo (affiché au classement)</label><input id="pseudo">
+  </fieldset>
+
+  <fieldset>
+    <legend>Livrable en cours</legend>
+    <label for="choix-livrable">Exercice</label>
+    <select id="choix-livrable"></select>
+    <p id="consigne-livrable"></p>
+    <p><a id="lien-modele" class="action" style="display:inline-block;text-decoration:none" download>1. Télécharger le modèle</a></p>
+    <p class="statut" id="statut-modele"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Envoi de mon livrable rempli</legend>
+    <label for="fichier">Fichier rempli (.docx)</label>
+    <input id="fichier" type="file" accept=".docx">
+    <p><button class="action" id="btn-envoyer" disabled>2. Envoyer mon livrable</button></p>
+    <p class="statut" id="statut-envoi" role="status"></p>
+    <div class="avis" id="repli" hidden>
+      Envoi non confirmé. Utilisez le repli par mail : <a id="lien-repli" href="#">ouvrir mon mail</a>, puis joignez votre fichier vous-même.
+    </div>
+  </fieldset>
+</section>
+
+<!-- ================= TDC ================= -->
+<section id="vue-tdc" hidden>
+  <p class="statut" id="statut-relais">Relais : connexion en cours…</p>
+  <p>Séance : <strong id="code-seance">—</strong></p>
+  <table>
+    <thead><tr><th>Pseudo</th><th>Nom</th><th>Prénom</th><th>Exercice</th><th>Statut</th><th>Date d'envoi</th><th>Note</th></tr></thead>
+    <tbody id="corps-suivi"></tbody>
+  </table>
+  <fieldset>
+    <legend>Notation d'un livrable (trois critères : 0, 2, 3 ou 5)</legend>
+    <label for="notation-joueur">Étudiant</label><select id="notation-joueur"></select>
+    <label for="notation-livrable">Exercice</label>
+    <select id="notation-livrable"><option value="ex1">Exercice 1</option><option value="ex2">Exercice 2</option><option value="ex3">Exercice 3</option><option value="ex4">Exercice 4</option><option value="ex5">Exercice 5</option></select>
+    <label for="c1">Pertinence</label><select id="c1"><option value="0">0</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
+    <label for="c2">Méthode</label><select id="c2"><option value="0">0</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
+    <label for="c3">Qualité</label><select id="c3"><option value="0">0</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select>
+    <p><button class="action" id="btn-noter">Enregistrer la note</button></p>
+  </fieldset>
+  <p><button class="action" id="btn-exporter">Télécharger les livrables reçus (.zip)</button></p>
+</section>
+
+</main>
+<footer>© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Source : production de l'auteur (convention livrables-modèles).</footer>
+
+<script>var AC = {};</script>
+<script src="moteur/transport/relais.js"></script>
+<script src="moteur/moteur/livrables.js"></script>
+<script src="moteur/moteur/export.js"></script>
+<script src="config-seance.js" onerror="window.CONFIG_SEANCE = {}"></script>
+<script>
+(function () {
+  const L = AC.LIVRABLES, EX = (typeof module === 'undefined' && window.JeuxLiveExport) || null;
+  const CFG = window.CONFIG_SEANCE || {};
+  // Codes de séance : au moins 6 caractères (règle 40). Lus dans le lien : #sid=XXXXXX
+  const sid = (AC.hash().sid || '').replace(/[^a-zA-Z0-9]/g, '');
+  const SESSION_OK = sid.length >= 6;
+  const relay = SESSION_OK ? new AC.Relay(undefined, sid) : null;
+
+  // Livrables de la séance, à compléter : une page « Livrable » du PowerPoint par entrée.
+  const LIVRABLES = L.declarer([
+    { id: 'ex1', exercice: 1, titre: 'Identification des cybermenaces', chapitre: 'Chapitre 1', item: 'Identification des principales cybermenaces', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-1-cybermenaces.docx', nomFichier: '29-modele-exercice-1-cybermenaces.docx', consigne: 'Au moins huit cybermenaces, avec source, valeur métier et impact.' },
+    { id: 'ex2', exercice: 2, titre: 'Analyse des risques', chapitre: 'Chapitre 2', item: 'Processus d\'analyse des risques', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-2-analyse-des-risques.docx', nomFichier: '29-modele-exercice-2-analyse-des-risques.docx', consigne: 'Gravité, vraisemblance, G × V et mesure ; seuil à 6.' },
+    { id: 'ex3', exercice: 3, titre: 'Rédaction d\'une politique de sécurité', chapitre: 'Chapitre 3', item: 'Principes de rédaction d\'une politique de sécurité', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-3-politique-de-securite.docx', nomFichier: '29-modele-exercice-3-politique-de-securite.docx', consigne: 'La PSSI de TéléSuivi, sept sections.' },
+    { id: 'ex4', exercice: 4, titre: 'Conformité aux normes de cybersécurité', chapitre: 'Chapitre 4', item: 'Conformité aux normes et réglementations', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-4-conformite.docx', nomFichier: '29-modele-exercice-4-conformite.docx', consigne: 'Convergences, écarts, mesures correctives, responsables.' },
+    { id: 'ex5', exercice: 5, titre: 'Gestion des incidents de sécurité', chapitre: 'Chapitre 5', item: 'Réponse aux incidents de sécurité', competence: 'C15', modeleUrl: 'modeles/29-modele-exercice-5-gestion-incidents.docx', nomFichier: '29-modele-exercice-5-gestion-incidents.docx', consigne: 'Phases de réponse et retour d\'expérience.' },
+  ]);
+
+  // Identité de cette fenêtre : un identifiant par navigateur, conservé pour la session.
+  let pid = sessionStorage.getItem('pid29'); if (!pid) { pid = AC.rid(10); sessionStorage.setItem('pid29', pid); }
+  const suivi = new Map();           // état TDC
+  const pseudos = new Map();         // pid -> pseudo
+  const notes = new Map();           // notes saisies par l'enseignant : pid|id -> [c1, c2, c3]
+  const sel = (v) => ['0','2','3','5'].map(x => `<option value="${x}"${String(v)===x?' selected':''}>${x}</option>`).join('');
+  const fichiers = new Map();        // fichiers reçus (TDC) : pid|id -> { nom, prenom, nomFichier, date, base64 }
+  const enCours = new Map();         // fragments reçus : fid -> { n, parts: [], meta }
+
+  // ---------- Vue joueur ----------
+  const choix = document.getElementById('choix-livrable');
+  for (const l of LIVRABLES.values()) choix.add(new Option(`Exercice ${l.exercice} : ${l.titre}`, l.id));
+  const montrer = () => {
+    const l = LIVRABLES.get(choix.value);
+    document.getElementById('consigne-livrable').textContent = l.consigne + ' Chapitre : ' + l.chapitre + ' · ' + l.item + '.';
+    const a = document.getElementById('lien-modele'); a.href = l.modeleUrl; a.setAttribute('download', l.nomFichier);
+    document.getElementById('statut-modele').textContent = '● Modèle non téléchargé (à télécharger avant l\'envoi)';
+  };
+  choix.addEventListener('change', montrer); montrer();
+
+  document.getElementById('lien-modele').addEventListener('click', () => {
+    const l = LIVRABLES.get(choix.value);
+    L.telechargement(new Map(), pid, l.id);
+    if (relay) relay.post(relay.tP, { k: 'dl', pid, id: l.id, pseudo: identite().pseudo });
+    document.getElementById('statut-modele').textContent = '✓ Modèle téléchargé';
+  });
+
+  const fichierInput = document.getElementById('fichier'), btnEnvoyer = document.getElementById('btn-envoyer');
+  fichierInput.addEventListener('change', () => { btnEnvoyer.disabled = !fichierInput.files.length; });
+
+  const identite = () => ({ nom: document.getElementById('nom').value, prenom: document.getElementById('prenom').value, pseudo: document.getElementById('pseudo').value });
+  const base64 = buf => { let s = ''; const b = new Uint8Array(buf); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+  const envoye = new Set();          // livrables déjà reçus par la TDC (côté joueur)
+
+  btnEnvoyer.addEventListener('click', async () => {
+    const id = identite(), l = LIVRABLES.get(choix.value), f = fichierInput.files[0];
+    if (!L.enteteComplete(id)) { document.getElementById('statut-envoi').textContent = '✗ Nom et prénom requis avant l\'envoi.'; return; }
+    if (envoye.has(l.id)) return;
+    if (!f) return;
+    const ok = window.confirm(`Envoyer « ${f.name} » pour l'exercice ${l.exercice} ?\nL'envoi est définitif : vous ne pourrez pas le renvoyer.`);
+    if (!ok) return;
+    btnEnvoyer.disabled = true;
+    document.getElementById('statut-envoi').textContent = '● Envoi en cours…';
+    const contenu = base64(await f.arrayBuffer());
+    const fid = AC.rid(10), T = 2500;
+    const parts = contenu.match(/.{1,3000}/g) || [];
+    const meta = { k: 'lvf', fid, pid, id: l.id, pseudo: id.pseudo, nom: id.nom.trim(), prenom: id.prenom.trim(), nomFichier: f.name, date: new Date().toISOString().slice(0, 16).replace('T', ' ') };
+    relayPending.set(fid, { l, parts, meta, ack: null });
+    for (let i = 0; i < parts.length; i++) if (relay) await relay.post(relay.tP, Object.assign({}, meta, { n: parts.length, i, d: parts[i] }));
+    setTimeout(() => {
+      const p = relayPending.get(fid);
+      if (p && p.ack === null) {
+        document.getElementById('statut-envoi').textContent = '✗ Envoi non confirmé par la TDC.';
+        document.getElementById('repli').hidden = false;
+        if (CFG.mailRepli) {
+          const sujet = encodeURIComponent(`Livrable ${l.id} · ${id.nom} ${id.prenom}`);
+          const corps = encodeURIComponent(`Joindre le fichier « ${f.name} » à ce message.\nNom : ${id.nom}\nPrénom : ${id.prenom}`);
+          document.getElementById('lien-repli').href = `mailto:${CFG.mailRepli}?subject=${sujet}&body=${corps}`;
+        } else {
+          document.getElementById('lien-repli').removeAttribute('href');
+          document.getElementById('lien-repli').textContent = 'adresse de repli non configurée';
+        }
+        btnEnvoyer.disabled = false;
+      }
+    }, T * 6);
+  });
+  const relayPending = new Map();
+
+  // ---------- Vue TDC ----------
+  const corps = document.getElementById('corps-suivi');
+  function rafraichir() {
+    corps.innerHTML = '';
+    const joueurs = [...pseudos.keys()].map(p => ({ pid: p, pseudo: pseudos.get(p) }));
+    for (const r of L.tableauSuivi(joueurs, suivi, LIVRABLES)) {
+      const id = Array.from(LIVRABLES.values()).find(l => l.exercice === r.exercice).id;
+      const pid = joueurs.find(j => j.pseudo === r.pseudo).pid;
+      const cr = notes.get(pid + '|' + id);
+      const sn = cr ? L.noteLivrable(cr) : null;
+      const tr = document.createElement('tr');
+      [r.pseudo, r.nom, r.prenom, `Exercice ${r.exercice}`, r.statut, r.date, sn === null ? '— (non noté)' : sn + ' / 20'].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+      corps.appendChild(tr);
+    }
+    const sel_j = document.getElementById('notation-joueur');
+    const cur = sel_j.value; sel_j.innerHTML = '';
+    for (const p of pseudos.keys()) sel_j.add(new Option(pseudos.get(p), p));
+    if (cur) sel_j.value = cur;
+  }
+  function noterMessage() {
+    const pid = document.getElementById('notation-joueur').value;
+    const id = document.getElementById('notation-livrable').value;
+    const cr = ['c1','c2','c3'].map(k => +document.getElementById(k).value);
+    notes.set(pid + '|' + id, cr);
+    rafraichir();
+  }
+  function tdcMessage(o) {
+    if (!o || !o.k) return;
+    if (o.pseudo) pseudos.set(o.pid, o.pseudo);
+    if (o.k === 'dl') { L.telechargement(suivi, o.pid, o.id); rafraichir(); return; }
+    if (o.k === 'lvf') {
+      let f = enCours.get(o.fid); if (!f) { f = { n: o.n, parts: [], meta: o }; enCours.set(o.fid, f); }
+      f.parts[o.i] = o.d;
+      if (f.parts.filter(x => x != null).length < f.n) return;
+      enCours.delete(o.fid);
+      const contenu = f.parts.join('');
+      const r = L.envoyer(suivi, o.pid, o.id, { nom: o.nom, prenom: o.prenom, nomFichier: o.nomFichier, contenu, date: o.date });
+      if (r.ok) fichiers.set(o.pid + '|' + o.id, { nom: o.nom, prenom: o.prenom, nomFichier: o.nomFichier, date: o.date, base64: contenu });
+      if (relay) relay.post(relay.tS, { k: 'ack', fid: o.fid, ok: r.ok, raison: r.raison || '' });
+      rafraichir();
+    }
+  }
+  function joueurMessage(o) {
+    if (!o || o.k !== 'ack') return;
+    const p = relayPending.get(o.fid); if (!p) return;
+    p.ack = o.ok;
+    if (o.ok) {
+      envoye.add(p.l.id);
+      document.getElementById('statut-envoi').textContent = '✓ Livrable reçu par la TDC. Envoi définitif.';
+      document.getElementById('repli').hidden = true;
+      btnEnvoyer.disabled = true;
+    } else {
+      document.getElementById('statut-envoi').textContent = '✗ Refusé : ' + o.raison;
+      btnEnvoyer.disabled = false;
+    }
+  }
+
+  // Abonnements relais : TDC écoute le canal joueur ; joueur écoute les accusés de réception.
+  if (relay) {
+    document.getElementById('code-seance').textContent = sid;
+    relay.sub(relay.tP, 0, tdcMessage, s => { document.getElementById('statut-relais').textContent = s === 'ok' ? '✓ relais connecté' : '● relais en reconnexion'; });
+    relay.sub(relay.tS, 0, joueurMessage, () => {});
+  } else {
+    document.getElementById('statut-relais').textContent = '✗ Code de séance absent ou trop court (6 caractères minimum).';
+  }
+
+  document.getElementById('btn-noter').addEventListener('click', noterMessage);
+
+  // Onglets : JOUEUR, TDC
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    document.getElementById('vue-joueur').hidden = b.dataset.vue !== 'joueur';
+    document.getElementById('vue-tdc').hidden = b.dataset.vue !== 'tdc';
+  }));
+
+  // Export des livrables reçus : un zip, les fichiers nommés par exercice et par étudiant.
+  document.getElementById('btn-exporter').addEventListener('click', () => {
+    if (!EX) return;
+    const files = [];
+    for (const [cle, f] of fichiers) {
+      const id = cle.split('|')[1], l = LIVRABLES.get(id);
+      const nom = `29-ex${l.exercice}-${f.nom}-${f.prenom}-${f.nomFichier}`.replace(/\s+/g, '_');
+      files.push({ name: nom, data: Uint8Array.from(atob(f.base64), c => c.charCodeAt(0)) });
+    }
+    const zip = EX.zipStore(files);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+    a.download = `29-livrables-${new Date().toISOString().slice(0, 10)}.zip`; a.click();
+  });
+})();
+</script>
+</body>
+</html>
