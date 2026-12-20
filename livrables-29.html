@@ -69,6 +69,8 @@
 
   <fieldset>
     <legend>Signaler un problème (non anonyme)</legend>
+    <label for="signal-type">Type de problème</label>
+    <select id="signal-type"></select>
     <label for="signal-texte">Décrivez le problème</label>
     <textarea id="signal-texte" placeholder="Ex. : le modèle ne s'ouvre pas, le bouton Envoyer ne répond pas…"></textarea>
     <p><button class="action" id="btn-signaler">Signaler</button></p>
@@ -107,13 +109,14 @@
   <fieldset>
     <legend>Signalements (non anonymes, à approuver)</legend>
     <table>
-      <thead><tr><th>Date</th><th>Pseudo</th><th>Nom</th><th>Prénom</th><th>Problème</th><th>Statut</th><th></th></tr></thead>
+      <thead><tr><th>Date</th><th>Auteur</th><th>Type</th><th>Problème</th><th>Statut</th><th></th></tr></thead>
       <tbody id="corps-signalements"></tbody>
     </table>
     <p><button class="action" id="btn-backlog">Revue de backlog (fin de séance)</button></p>
     <div id="backlog" hidden>
       <h3>Backlog des signalements de la séance</h3>
       <ul id="liste-backlog"></ul>
+      <p><a id="lien-backlog-csv" class="action" style="display:inline-block;text-decoration:none" download>Télécharger le CSV</a></p>
     </div>
   </fieldset>
 
@@ -146,21 +149,24 @@
 <script src="moteur/transport/relais.js"></script>
 <script src="moteur/moteur/livrables.js"></script>
 <script src="moteur/moteur/export.js"></script>
+<script src="moteur/moteur/signalements.js"></script>
+<script src="moteur/moteur/apercu.js"></script>
 <script src="config-seance.js" onerror="window.CONFIG_SEANCE = {}"></script>
 <script>
 (function () {
-  const L = AC.LIVRABLES, EX = window.JeuxLiveExport;
+  const L = AC.LIVRABLES, EX = window.JeuxLiveExport, SIG = AC.SIG, APER = AC.APERCU;
   const CFG = window.CONFIG_SEANCE || {};
   const h = AC.hash();
   const sid = (h.sid || '').replace(/[^a-zA-Z0-9]/g, '');
   const TDC = h.role === 'tdc';
-  const APERCU = h.apercu === '1';                                        // convention-apercu-joueur : lecture seule, rien envoyé, rien compté
+  const APERCU = APER.estApercu(location.hash);                            // moteur/apercu.js (règle 39) : marqueur lu dans le fragment
   const relay = sid.length >= 6 ? new AC.Relay(undefined, sid) : null;    // l'aperçu suit la diapositive en direct (lecture seule) ; aucun post n'est fait en mode aperçu (gardes ci-dessous)
   const tF = f => 'ac' + sid + 'f' + f;                                    // un sujet de relais par fichier livré
   if (APERCU) {
     document.body.classList.add('apercu');
     document.getElementById('bandeau-apercu').hidden = false;
-    document.title = 'JOUEUR · Aperçu joueur (non compté)';
+    document.getElementById('bandeau-apercu').textContent = '■ ' + APER.BANDEAU;
+    document.title = APER.TITRE_ONGLET;
     document.getElementById('fichier').disabled = true;
     document.getElementById('btn-envoyer').disabled = true;
     document.getElementById('btn-signaler').disabled = true;            // règle convention-apercu-joueur : Signaler désactivé
@@ -211,7 +217,8 @@
     });
   }
 
-  const suivi = new Map(), pseudos = new Map(), notes = new Map(), fichiers = new Map(), livraisons = new Map(), signalements = new Map();
+  const suivi = new Map(), pseudos = new Map(), notes = new Map(), fichiers = new Map(), livraisons = new Map();
+  let signalements = [];   // moteur/signalements.js : liste plate (ajouterSignalement / changerStatut)
   let dernierSignal = 0, livrableCourant = null;
 
   // ================= Vue JOUEUR =================
@@ -290,23 +297,33 @@
     }
   }
 
-  // Signaler (règle 11) : non anonyme, fonctionne hors ligne (conservé localement même sans relais joignable).
+  // Signaler (règle 11, moteur/signalements.js) : non anonyme, statut « à approuver » à la création, fonctionne hors ligne.
+  SIG.TYPES_JOUEUR.forEach(t => document.getElementById('signal-type').add(new Option(t, t)));
+  const CLE_SIG = 'signalements29-' + sid;
   document.getElementById('btn-signaler').addEventListener('click', () => {
-    if (APERCU) return;
+    if (APERCU || !APER.peutEnvoyer(APERCU)) return;
     const statut = t => document.getElementById('statut-signal').textContent = t;
     const texte = document.getElementById('signal-texte').value.trim();
     const id = identite();
     if (!texte) { statut('✗ Décrivez le problème avant d\'envoyer.'); return; }
     if (!L.enteteComplete(id)) { statut('✗ Nom et prénom requis (signalement non anonyme).'); return; }
-    const sig = { k: 'sig', sid: AC.rid(10), pid, pseudo: id.pseudo, nom: id.nom.trim(), prenom: id.prenom.trim(), texte, date: new Date().toISOString().slice(0, 16).replace('T', ' ') };
-    try {
-      const cle = 'signalements29-' + sid, liste = JSON.parse(localStorage.getItem(cle) || '[]');
-      liste.push(sig); localStorage.setItem(cle, JSON.stringify(liste));
-    } catch (e) { /* stockage local indisponible : l'envoi au relais reste tenté */ }
-    if (relay) relay.post(relay.tP, sig);
+    const rec = SIG.signalementJoueur({
+      id: AC.rid(16), pid,
+      n: `${id.nom.trim()} ${id.prenom.trim()} (${id.pseudo || 'sans pseudo'})`,
+      qid: livrableCourant ? livrableCourant.id : '', page: 0,
+      type: document.getElementById('signal-type').value || SIG.TYPES_JOUEUR[SIG.TYPES_JOUEUR.length - 1],
+      txt: texte, ts: Date.now(),
+    });
+    SIG.ecrireFile(localStorage, CLE_SIG, SIG.lireFile(localStorage, CLE_SIG).concat([rec]));   // conservé localement : fonctionne hors ligne
+    if (relay) relay.post(relay.tP, { k: 'sig', rec });
     document.getElementById('signal-texte').value = '';
     statut('✓ Signalement envoyé à l\'enseignant (à approuver).');
   });
+  // Relance périodique de la file hors ligne (au cas où le relais n'était pas joignable à l'envoi).
+  if (!APERCU) setInterval(() => {
+    if (!relay) return;
+    SIG.envoyerFile(localStorage, CLE_SIG, async rec => { relay.post(relay.tP, { k: 'sig', rec }); return true; });
+  }, 15000);
 
   // Remise à zéro (règle 23) : le joueur revient à l'écran d'accueil, ses saisies locales sont effacées.
   function remettreJoueur() {
@@ -407,57 +424,63 @@
     if (o.k === 'sig') return traiterSignalement(o);
   }
 
-  // Signalement (règle 11) : non anonyme, statut « à approuver » à la création, consultable en revue de backlog (TDC seule).
+  // Signalement (règle 11, moteur/signalements.js) : non anonyme, statut « à approuver » à la création,
+  // consultable en revue de backlog (TDC seule). La liste entière est réécrite à chaque changement (petits volumes).
   async function traiterSignalement(o) {
-    const cle = 'sig|' + o.sid;
-    if (signalements.has(cle)) return;                                   // rejeu : déjà enregistré
-    const rec = { cle, type: 'sig', sid: o.sid, pid: o.pid, pseudo: o.pseudo, nom: o.nom, prenom: o.prenom, texte: o.texte, date: o.date, statut: 'à approuver' };
-    signalements.set(cle, rec);
-    try { await enregistrer(rec); } catch (e) { /* le signalement reste affiché même si l'écriture échoue */ }
+    const avant = signalements.length;
+    signalements = SIG.ajouterSignalement(signalements, o.rec);
+    if (signalements.length === avant) return;                            // doublon (même id) : déjà enregistré
+    await sauverSignalements();
     rafraichirSignalements();
+  }
+  async function sauverSignalements() {
+    try { await enregistrer({ cle: 'sig-liste', type: 'sig', liste: signalements }); } catch (e) { /* reste affiché même si l'écriture échoue */ }
   }
 
   function rafraichirSignalements() {
     const corps = document.getElementById('corps-signalements');
     corps.innerHTML = '';
-    for (const rec of signalements.values()) {
+    for (const rec of signalements) {
       const tr = document.createElement('tr');
-      [rec.date, rec.pseudo, rec.nom, rec.prenom, rec.texte, rec.statut].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
+      [new Date(rec.ts).toLocaleString('fr-FR'), rec.n, rec.type, rec.txt, rec.st].forEach(t => { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); });
       const td = document.createElement('td');
-      if (rec.statut === 'à approuver') {
+      if (rec.st === 'à approuver') {
         const ok = document.createElement('button'); ok.className = 'action'; ok.textContent = '✓ Approuver';
-        ok.onclick = () => majStatutSignalement(rec.cle, 'approuvé');
+        ok.onclick = () => majStatutSignalement(rec.id, 'approuvé');
         const non = document.createElement('button'); non.className = 'action'; non.textContent = '✗ Rejeter'; non.style.marginLeft = '6px';
-        non.onclick = () => majStatutSignalement(rec.cle, 'rejeté');
+        non.onclick = () => majStatutSignalement(rec.id, 'rejeté');
         td.appendChild(ok); td.appendChild(non);
       }
       tr.appendChild(td);
       corps.appendChild(tr);
     }
   }
-  async function majStatutSignalement(cle, statut) {
-    const rec = signalements.get(cle); if (!rec) return;
-    rec.statut = statut;
-    try { await enregistrer(rec); } catch (e) {}
+  async function majStatutSignalement(id, statut) {
+    signalements = SIG.changerStatut(signalements, id, statut);
+    await sauverSignalements();
     rafraichirSignalements();
   }
-  // Revue de backlog (règle 11) : consultable seulement dans la TDC, en fin de séance.
+  // Revue de backlog (règle 11) : consultable seulement dans la TDC, en fin de séance. Export CSV inclus.
   document.getElementById('btn-backlog').addEventListener('click', () => {
     const d = document.getElementById('backlog'), ul = document.getElementById('liste-backlog');
     ul.innerHTML = '';
-    for (const rec of signalements.values()) {
+    for (const rec of signalements) {
       const li = document.createElement('li');
-      li.textContent = `${rec.date} · ${rec.nom} ${rec.prenom} (${rec.pseudo}) · ${rec.texte} · ${rec.statut}`;
+      li.textContent = `${new Date(rec.ts).toLocaleString('fr-FR')} · ${rec.n} · ${rec.type} · ${rec.txt} · ${rec.st}`;
       ul.appendChild(li);
     }
-    if (!signalements.size) { const li = document.createElement('li'); li.textContent = 'Aucun signalement.'; ul.appendChild(li); }
+    if (!signalements.length) { const li = document.createElement('li'); li.textContent = 'Aucun signalement.'; ul.appendChild(li); }
+    const csv = SIG.lignesCsv(signalements, qid => LIVRABLES.has(qid) ? 'Exercice ' + LIVRABLES.get(qid).exercice : qid);
+    const lienCsv = document.getElementById('lien-backlog-csv');
+    lienCsv.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+    lienCsv.download = `29-signalements-${new Date().toISOString().slice(0, 10)}.csv`;
     d.hidden = false;
   });
 
   // Aperçu joueur (règle 39, convention-apercu-joueur) : cadre en lecture seule, rien envoyé, rien compté.
   document.getElementById('btn-apercu').addEventListener('click', () => {
     const d = document.getElementById('cadre-apercu');
-    document.getElementById('iframe-apercu').src = location.pathname + '#sid=' + sid + '&apercu=1';
+    document.getElementById('iframe-apercu').src = location.pathname + APER.urlApercu('#sid=' + sid);
     d.hidden = !d.hidden;
   });
 
@@ -466,7 +489,7 @@
     for (const rec of await tout()) {
       if (rec.type === 'dl') { pseudos.set(rec.pid, rec.pseudo); L.telechargement(suivi, rec.pid, rec.id); }
       else if (rec.type === 'note') notes.set(rec.cle.slice(5), rec.c);
-      else if (rec.type === 'sig') signalements.set(rec.cle, rec);
+      else if (rec.type === 'sig') signalements = rec.liste || [];
       else {
         pseudos.set(rec.pid, rec.pseudo);
         fichiers.set(rec.cle, rec);
@@ -548,9 +571,9 @@
     if (fichiers.size && !exporte && !window.confirm('Des livrables n\'ont pas été exportés et seront effacés. Continuer quand même ?')) return;
     if (!window.confirm('Nouvelle partie : tout est remis à zéro dans tous les écrans. Confirmer ?')) return;
     await effacerTout();
-    fichiers.clear(); suivi.clear(); pseudos.clear(); notes.clear(); livraisons.clear(); exporte = false;
+    fichiers.clear(); suivi.clear(); pseudos.clear(); notes.clear(); livraisons.clear(); signalements = []; exporte = false;
     if (relay) relay.post(relay.tA, { k: 'reset' });
-    rafraichir();
+    rafraichir(); rafraichirSignalements();
     document.getElementById('statut-tdc').textContent = 'Nouvelle partie lancée : les joueurs sont renvoyés à l\'accueil.';
   });
 
