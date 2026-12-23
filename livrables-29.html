@@ -598,15 +598,15 @@
   }
 
   // Un joueur ne voit que l'onglet JOUEUR ; la TDC (#sid=…&role=tdc) ouvre directement la TDC.
-  if (TDC) {
-    document.getElementById('tab-tdc').hidden = false;
-    document.getElementById('tab-tdc').click();
-  }
   document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
     document.getElementById('vue-joueur').hidden = b.dataset.vue !== 'joueur';
     document.getElementById('vue-tdc').hidden = b.dataset.vue !== 'tdc';
   }));
+  if (TDC) {
+    document.getElementById('tab-tdc').hidden = false;
+    document.getElementById('tab-tdc').click();
+  }
   demarrer();
 })();
 </script>
