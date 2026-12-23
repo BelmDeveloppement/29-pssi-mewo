@@ -553,7 +553,9 @@
       const rec = fichiers.get(j.pid + '|' + l.id);
       lignes.push([r.pseudo, r.nom, r.prenom, `Exercice ${r.exercice}`, r.statut, r.date, cr ? cr[0] : '', cr ? cr[1] : '', cr ? cr[2] : '', L.noteLivrable(cr) ?? '', rec ? rec.nomFichier : '']);
     }
-    const xlsx = EX.xlsxBuild([{ name: 'Livrables', rows: lignes, widths: [16, 18, 18, 16, 24, 18, 12, 12, 12, 14, 40], filter: true }]);
+    const derniere = lignes.length;                                          // dernière ligne du tableau : borne du filtre, exigée par xlsxBuild
+    lignes.push([], ['© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.']);  // règle 34 : copyright en dernière ligne
+    const xlsx = EX.xlsxBuild([{ name: 'Livrables', rows: lignes, widths: [16, 18, 18, 16, 24, 18, 12, 12, 12, 14, 40], dec: [9], filter: true, last: derniere }]);
     const contenus = [{ name: '29-livrables.xlsx', data: xlsx }];
     for (const rec of fichiers.values()) {
       const ex = LIVRABLES.get(rec.id).exercice;
