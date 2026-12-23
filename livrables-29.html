@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jeu 29 · Livrables · PSSI, PowerPoint MEWO</title>
+<title>JOUEUR · Livrables · Jeu 29 PSSI</title>
 <style>
   body { font-family: Calibri, Arial, sans-serif; margin: 0; color: #1F2A5C; }
   header { background: #1F2A5C; color: #fff; padding: 12px 20px; font-weight: bold; }
@@ -146,6 +146,7 @@
 </main>
 <footer>© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Source : production de l'auteur (convention livrables-modèles et convention JeuxLive).</footer>
 
+<script>var AC = {};   // requis par le moteur commun avant son chargement (README de moteur-jeuxlive)</script>
 <script src="moteur/transport/relais.js"></script>
 <script src="moteur/moteur/livrables.js"></script>
 <script src="moteur/moteur/export.js"></script>
@@ -159,6 +160,7 @@
   const h = AC.hash();
   const sid = (h.sid || '').replace(/[^a-zA-Z0-9]/g, '');
   const TDC = h.role === 'tdc';
+  if (TDC) document.title = 'TDC · Livrables · Jeu 29 PSSI';                // règle 24
   const APERCU = APER.estApercu(location.hash);                            // moteur/apercu.js (règle 39) : marqueur lu dans le fragment
   const relay = sid.length >= 6 ? new AC.Relay(undefined, sid) : null;    // l'aperçu suit la diapositive en direct (lecture seule) ; aucun post n'est fait en mode aperçu (gardes ci-dessous)
   const tF = f => 'ac' + sid + 'f' + f;                                    // un sujet de relais par fichier livré
