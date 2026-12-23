@@ -1,7 +1,7 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Jeu 29 : écrans JOUEUR et TDC. Les règles communes sont dans le moteur (règle 41). */
 (function () {
   'use strict';
-  const L = AC.LIVRABLES, EX = window.JeuxLiveExport, SIG = AC.SIG, APER = AC.APERCU, ENV = AC.ENVELOPPE, SE = AC.SEANCE;
+  const L = AC.LIVRABLES, EX = window.JeuxLiveExport, SIG = AC.SIG, APER = AC.APERCU, ENV = AC.ENVELOPPE, SE = AC.SEANCE, TF = AC.TEST, BI = AC.BILAN;
   const el = id => document.getElementById(id), dire = (id, t) => { el(id).textContent = t; };
   const CFG = window.CONFIG_SEANCE || {}, JEU = '29', TITRE = 'PSSI, PowerPoint MEWO';
   const h = AC.hash(), sid = (h.sid || '').replace(/[^a-zA-Z0-9]/g, '');
@@ -50,6 +50,7 @@
   let diapo = null, vue = null;                                            // vue : dernière page utile { g, n, q, c, ex }
   let gen = 0;                                                             // partie en cours, fixée par la tour (Nouvelle partie)
   function lire(g) {
+    if (g === 'TEST' || g === 'TEST:c') return { test: true, c: g !== 'TEST' };
     const m = /^Q(.+?)(:c)?$/.exec(g || '');
     if (m && QS.has(m[1])) return { q: m[1], c: !!m[2] };
     return LIVRABLES.has(g) ? { ex: g } : null;
@@ -60,7 +61,7 @@
     if (Date.now() - t > 3 * 3600e3 || t < gen - 300000 || (diapo && t < diapo.t - 2000)) return;   // page d'une séance passée, ou message en retard
     diapo = { n: +o.n || 0, g: o.g || '', t };
     const v = lire(diapo.g);
-    if (v) vue = Object.assign({ n: diapo.n, t }, v);
+    if (v && !v.test) vue = Object.assign({ n: diapo.n, t }, v);
     if (TDC) tourDiapo(v); else afficher();
   }
 
@@ -82,10 +83,10 @@
   //                                       JOUEUR
   // =====================================================================================
   const CLE_J = 'j29' + sid;
-  let moi = { pid: AC.rid(14), gen: 0, nom: '', prenom: '', pseudo: '', av: '', inscrit: false, confirme: false, rep: {}, envoyes: [] };
+  let moi = { pid: AC.rid(14), gen: 0, nom: '', prenom: '', pseudo: '', av: '', inscrit: false, confirme: false, rep: {}, envoyes: [], test: null };
   if (!APERCU && !TDC) { try { moi = Object.assign(moi, JSON.parse(sessionStorage.getItem(CLE_J) || '{}')); } catch (e) { /* identité à ressaisir */ } gen = moi.gen; }
   const garder = () => { if (!APERCU && !TDC) sessionStorage.setItem(CLE_J, JSON.stringify(moi)); };
-  let etatTour = null, scores = null, monPublic = '';
+  let etatTour = null, scores = null, scoresTest = null, monPublic = '';
   // Tout ce que le joueur envoie à la tour est scellé : illisible sur le relais.
   const versTour = async o => relay ? relay.post(relay.tP, { k: 'x', e: await ENV.sceller(await PUB, Object.assign({ sid, gen: moi.gen, pid: moi.pid, env: Date.now() }, o)) }) : false;
 
@@ -113,7 +114,8 @@
     clearTimeout(minuterie);
     if (!moi.confirme) versTour({ k: 'ins', nom: moi.nom, prenom: moi.prenom, pseudo: moi.pseudo, av: moi.av });
     for (const [q, r] of Object.entries(moi.rep)) if (!r.recu && !(etatTour && etatTour.clos[q])) versTour({ k: 'rep', q, r: r.r, ts: r.ts });
-    minuterie = setTimeout(() => { attenteMs = Math.min(60000, attenteMs * 1.6); if (!moi.confirme || Object.values(moi.rep).some(r => !r.recu)) relancer(); }, attenteMs);
+    const te = moi.test; if (te && te.ts && !te.recu) versTour({ k: te.valide ? 'tv' : 'te', g: te.g, rep: te.rep, ts: te.ts });
+    minuterie = setTimeout(() => { attenteMs = Math.min(60000, attenteMs * 1.6); if (!moi.confirme || Object.values(moi.rep).some(r => !r.recu) || (moi.test && moi.test.ts && !moi.test.recu)) relancer(); }, attenteMs);
   }
 
   // ---- affichage : une seule chose à la fois ----
@@ -121,10 +123,12 @@
     if (TDC) return;
     const dedans = moi.inscrit || APERCU;
     el('accueil').hidden = dedans; el('direct').hidden = !dedans;
-    dire('bandeau-q', !vue ? (JOUR.titre || 'Bienvenue') : vue.q ? `Question ${vue.q} · page ${QS.get(vue.q).p}` : `Exercice ${LIVRABLES.get(vue.ex).exercice} · page ${vue.n || '—'}`);
+    const enTest = testVisible();
+    dire('bandeau-q', enTest ? 'Test final' : !vue ? (JOUR.titre || 'Bienvenue') : vue.q ? `Question ${vue.q} · page ${QS.get(vue.q).p}` : `Exercice ${LIVRABLES.get(vue.ex).exercice} · page ${vue.n || '—'}`);
     if (!dedans) { dire('statut-accueil', vue ? '● La séance a commencé : inscrivez-vous pour répondre.' : ''); return; }
     dire('statut-inscription', APERCU ? '' : moi.confirme ? `${moi.av} ${moi.pseudo} · ✓ inscription reçue` : '● Inscription envoyée, en attente de la tour de l\'enseignant.');
-    el('p-attente').hidden = !!vue; el('p-question').hidden = !(vue && vue.q); el('p-livrable').hidden = !(vue && vue.ex);
+    el('p-test').hidden = !enTest; el('p-attente').hidden = enTest || !!vue; el('p-question').hidden = enTest || !(vue && vue.q); el('p-livrable').hidden = enTest || !(vue && vue.ex);
+    if (enTest) { afficherTest(); return; }
     if (vue && vue.q) afficherQuestion(vue.q, vue.c);
     if (vue && vue.ex) afficherLivrable(vue.ex);
     afficherScore();
@@ -159,6 +163,45 @@
     const x = scores && scores.j.find(l => l[0] === monPublic);
     dire('mon-score', x && scores.max ? `${x[3]} / ${scores.max} pt${scores.max > 1 ? 's' : ''} · rang ${x[4]} sur ${scores.j.length}` : '');
   }
+
+  // ---- test final (règle 33) : à son rythme, retour possible, validation définitive ----
+  let banque = null, choixTest = null, numTest = 0, chargement = null;
+  const testVisible = () => !!(etatTour && etatTour.test && (etatTour.test.e === 'ouvert' || (moi.test && moi.test.g === etatTour.test.g)) && !(etatTour.test.e === 'clos' && vue && vue.t > etatTour.test.t));
+  const chargerBanque = () => chargement = chargement || fetch('banque-29.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => banque = TF.depaqueter(b)).catch(() => { chargement = null; });
+  function afficherTest() {
+    const T = etatTour.test, id = APERCU ? 'apercu' : monPublic, msg = t => dire('test-message', t);
+    const vide = t => { dire('test-etat', t); dire('test-enonce', ''); msg(''); el('test-grille').replaceChildren(); el('test-choix').replaceChildren(); ['test-prec', 'test-suiv', 'test-valider'].forEach(i => { el(i).hidden = true; }); };
+    if (!moi.test || moi.test.g !== T.g) { moi.test = { g: T.g, rep: {}, valide: false, ts: 0, recu: true }; choixTest = null; numTest = 0; garder(); }
+    const M = moi.test;
+    if (M.valide) { const n = scoresTest && scoresTest.j.find(x => x[0] === monPublic); return vide((M.recu ? '✓ Test validé et reçu par votre enseignant.' : '● Test validé, envoi en cours. Ne fermez pas cette page.') + (n ? ` Votre note : ${String(n[3]).replace('.', ',')} / 20.` : '')); }
+    if (T.e === 'clos') return vide('■ Le test est clos. Vos dernières réponses reçues sont prises en compte.');
+    if (!id) return vide('● Inscription en cours de confirmation. Le test va s\'afficher.');
+    if (!banque) { vide('● Chargement du test…'); chargerBanque().then(() => banque ? afficher() : vide('✗ Le test ne se charge pas. Actualisez la page.')); return; }
+    if (!choixTest) choixTest = TF.choixEtudiant(TF.tirer(banque, T.g), T.g + '|' + id);
+    const c = choixTest[numTest], faits = choixTest.filter(x => M.rep[x.num] !== undefined).length;
+    ['test-prec', 'test-suiv', 'test-valider'].forEach(i => { el(i).hidden = false; });
+    dire('bandeau-q', `Test final · question ${numTest + 1} sur ${choixTest.length}`); dire('mon-score', '');
+    dire('test-etat', `${faits} réponse${faits > 1 ? 's' : ''} sur ${choixTest.length}. Bonne réponse : + 1. Mauvaise : − 1/3. « Je ne sais pas » : 0.`);
+    el('test-grille').replaceChildren(...choixTest.map((x, i) => { const b = document.createElement('button'), f = M.rep[x.num] !== undefined; b.textContent = (i + 1) + (f ? ' ✓' : ''); b.className = f ? 'fait' : ''; if (i === numTest) b.setAttribute('aria-current', 'true'); b.setAttribute('aria-label', `Question ${i + 1}, ${f ? 'répondue' : 'sans réponse'}`); b.onclick = () => { numTest = i; afficherTest(); }; return b; }));
+    dire('test-enonce', c.enonce);
+    el('test-choix').replaceChildren(...[0, 1, 2, 3, 'nsp'].map(v => {
+      const b = document.createElement('button'), a = document.createElement('span'), m = document.createElement('span'), x = document.createElement('span'), mien = M.rep[c.num] === v;
+      a.className = 'lettre'; a.textContent = v === 'nsp' ? '?' : 'ABCD'[v]; m.textContent = v === 'nsp' ? 'Je ne sais pas' : c.propositions[c.perm[v]]; x.className = 'marque'; x.textContent = mien ? '● Votre réponse' : '';
+      b.append(a, m, x); b.className = mien ? 'choisi' : ''; b.setAttribute('aria-pressed', mien); b.disabled = APERCU;
+      b.onclick = () => { M.rep[c.num] = v; M.ts = Math.max(Date.now(), M.ts + 1); M.recu = false; garder(); afficherTest(); clearTimeout(envoiDiffere); envoiDiffere = setTimeout(() => relancer(true), 1500); };
+      return b;
+    }));
+    el('test-prec').disabled = !numTest; el('test-suiv').disabled = numTest === choixTest.length - 1; el('test-valider').disabled = APERCU;
+    msg(APERCU ? 'Lecture seule.' : !M.ts ? 'Vous pouvez revenir sur vos réponses jusqu\'à la validation.' : M.recu ? '✓ Réponses sauvegardées.' : '● Sauvegarde en cours…');
+  }
+  el('test-prec').onclick = () => { numTest--; afficherTest(); };
+  el('test-suiv').onclick = () => { numTest++; afficherTest(); };
+  el('test-valider').onclick = () => {
+    if (APERCU) return;
+    const r = choixTest.filter(x => moi.test.rep[x.num] === undefined).length;
+    if (!window.confirm((r ? `Il reste ${r} question${r > 1 ? 's' : ''} sans réponse (0 point).\n\n` : '') + 'Valider le test ? C\'est définitif : vous ne pourrez plus rien modifier.')) return;
+    moi.test.valide = true; moi.test.recu = false; moi.test.ts = Math.max(Date.now(), moi.test.ts + 1); garder(); relancer(true); afficher();
+  };
 
   // ---- livrable ----
   let livrableCourant = null; const attente = new Map();
@@ -214,7 +257,7 @@
   // ---- signaler (règle 11) : non anonyme, « à approuver » à la création, gardé hors ligne puis renvoyé ----
   SIG.TYPES_JOUEUR.forEach(t => el('signal-type').add(new Option(t, t)));
   const CLE_SIG = 'signalements29-' + sid;
-  const enCours = () => vue ? (vue.q || vue.ex) : '';
+  const enCours = () => !TDC && testVisible() && choixTest && !moi.test.valide ? 'B' + choixTest[numTest].num : vue ? (vue.q || vue.ex) : '';
   const viderFile = () => SIG.envoyerFile(localStorage, CLE_SIG, rec => versTour({ k: 'sig', rec }));
   el('btn-signaler').onclick = () => {
     const txt = el('signal-texte').value.trim();
@@ -231,9 +274,9 @@
     const change = moi.connu;                                               // déjà inscrit auprès de la tour dans une autre partie
     gen = g; moi.gen = g;
     if (change) {
-      moi = { pid: AC.rid(14), gen: g, nom: '', prenom: '', pseudo: '', av: '', inscrit: false, confirme: false, rep: {}, envoyes: [] };
+      moi = { pid: AC.rid(14), gen: g, nom: '', prenom: '', pseudo: '', av: '', inscrit: false, confirme: false, rep: {}, envoyes: [], test: null };
       ['nom', 'prenom', 'pseudo', 'fichier', 'signal-texte'].forEach(i => { el(i).value = ''; });
-      attente.clear(); livrableCourant = null; scores = null; monPublic = ''; dessinerAvatars();
+      attente.clear(); livrableCourant = null; scores = scoresTest = null; choixTest = null; numTest = 0; monPublic = ''; dessinerAvatars();
     } else moi.confirme = false;
     if (vue && vue.t < g) vue = null;
     garder(); relancer(true);
@@ -251,9 +294,11 @@
     }
     if (m.gen !== moi.gen) return;
     if (m.k === 'cl') { if (!scores || m.ts > scores.ts) { scores = m; afficherScore(); } return; }
+    if (m.k === 'clt') { scoresTest = m; return afficher(); }
     if (APERCU || m.pp !== await public_(moi.pid)) return;
     if (m.k === 'ack') return accuse(m);
     if (m.k === 'insok') { moi.confirme = moi.connu = true; moi.pseudo = m.pseudo; monPublic = m.moi; garder(); return afficher(); }
+    if (m.k === 'tack') { const T = moi.test; if (T && T.g === m.g && T.ts === m.ts) { T.recu = true; garder(); if (testVisible()) afficherTest(); } return; }
     if (m.k === 'rack') {
       if (m.e === 'inconnu') { moi.confirme = false; return relancer(true); }
       const r = moi.rep[m.q]; if (r && r.ts === m.ts) { r.recu = true; r.tard = m.e === 'close'; garder(); afficher(); }
@@ -279,6 +324,7 @@
     const clos = {}; for (const q of SE.closes(S)) clos[q] = CLE[q].b;
     const q = qCourante(), e = { k: 'etat', clos, q, n: q ? SE.nbReponses(S, q) : 0, t: S.joueurs.size };
     if (clos[q]) e.rp = SE.repartition(S, q);
+    if (T) { e.test = { g: T.g, e: T.e, t: T.t }; e.tn = [...T.rep.values()].filter(x => x.v).length; }
     ordre(e);
   }, 1500);
   const publierScores = groupe(async () => {
@@ -288,6 +334,7 @@
   const garderEtat = () => enregistrer({ cle: 'etat', type: 'etat', gen, etats: [...S.etats].map(([q, x]) => [q, x.e]) });
 
   function tourDiapo(v) {
+    if (pret && v && v.test) { if (!v.c) ouvrirTest(); else if (T && T.e === 'ouvert') { if (S.joueurs.size && [...S.joueurs.keys()].every(p => (T.rep.get(p) || {}).v)) cloreTest(); else el('onglet-test').click(); } }
     if (pret && v && v.q) {
       if (!v.c) { if (SE.ouvrir(S, v.q)) garderEtat(); publierEtat(true); }
       else setTimeout(() => clore(v.q), 1200);                              // les dernières réponses ont le temps d'arriver
@@ -330,9 +377,66 @@
       if ((e === 'ok' || e === 'close') && (frais || !connu)) await ordre({ k: 'rack', pp, q: o.q, ts: o.ts, e });
       return;
     }
+    if (o.k === 'te' || o.k === 'tv') {
+      const rep = BI.nettoyer(o.rep); if (!T || o.g !== T.g || !rep) return;
+      const d = T.rep.get(pid), connu = d && d.ts === o.ts && d.v === (o.k === 'tv');
+      if (!connu && T.e === 'ouvert' && !(d && d.v) && !(d && d.ts > o.ts)) { T.rep.set(pid, { rep, ts: o.ts, v: o.k === 'tv' }); await enregistrer({ cle: 'test|' + pid, type: 'trep', pid, r: T.rep.get(pid) }); exporte = false; publierEtat(); majTest(); }
+      const x = T.rep.get(pid); if (frais || !connu) if (x && (x.ts === o.ts || x.v || T.e === 'clos')) await ordre({ k: 'tack', pp, g: T.g, ts: o.ts });
+      return;
+    }
     if (o.k === 'dl' && LIVRABLES.has(o.id)) { L.telechargement(suivi, pid, o.id); return enregistrer({ cle: 'dl|' + pid + '|' + o.id, type: 'dl', pid, id: o.id }); }
     if (o.k === 'lvh' && LIVRABLES.has(o.id)) return ouvrirLivraison(Object.assign(o, { pid, pp }));
   }
+
+  // ---- test final côté tour (règle 33) : tirage au hasard à l'ouverture, correction avec la clé déchiffrée ----
+  let T = null, cleTest = null, tirage = [];
+  const garderTest = () => enregistrer({ cle: 'test', type: 'test', t: { g: T.g, e: T.e, t: T.t, neu: T.neu } });
+  async function preparerTest() {                                           // banque publique et clé chiffrée : chargées seulement si besoin
+    if (cleTest) return true;
+    try {
+      await chargerBanque();
+      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'banque-29-cles.js?v=4'; s.onload = ok; s.onerror = ko; document.head.append(s); });
+      cleTest = await AC.CHIFFREMENT.dechiffrer(codeTour, AC.ENC_TEST); return !!banque;
+    } catch (e) { cleTest = null; return false; }
+  }
+  let ouverture = false;
+  async function ouvrirTest(force) {
+    if (!JOUR.pages || !Object.values(JOUR.pages).includes('TEST') || ouverture || (T && (T.e === 'ouvert' || !force))) return;
+    ouverture = true; dire('t-etat', '● Ouverture du test…');
+    if (!await preparerTest()) { ouverture = false; dire('t-etat', '✗ La banque ne se charge pas : vérifiez la connexion, puis recommencez.'); return; }
+    if (T) T.e = 'ouvert'; else T = { g: AC.rid(12), e: 'ouvert', t: Date.now(), neu: [], rep: new Map() };
+    tirage = TF.tirer(banque, T.g); exporte = false; await garderTest(); await publierEtat(true); ouverture = false; el('onglet-test').click(); majTest();
+  }
+  async function cloreTest() { if (!T || T.e !== 'ouvert') return; T.e = 'clos'; T.t = Date.now(); await garderTest(); await publierEtat(true); majTest(); }
+  const choixDe = async pid => TF.choixEtudiant(tirage, T.g + '|' + await public_(pid));
+  async function corrigerTous() {                                           // pid -> { choix, r : { note, bonnes, mauvaises, blanches }, lignes, erreurs }
+    const out = new Map();
+    for (const p of S.joueurs.keys()) { const x = T.rep.get(p), choix = await choixDe(p); out.set(p, Object.assign({ choix, x }, BI.corrigerEtudiant({ rep: x ? x.rep : {}, tirage: choix, cle: cleTest, banque, neutralisees: T.neu }))); }
+    return out;
+  }
+  async function majTest() {
+    if (!pret) return;
+    const j = [...S.joueurs.values()], ouvert = T && T.e === 'ouvert', clos = T && T.e === 'clos';
+    el('t-ouvrir').disabled = !!ouvert; dire('t-ouvrir', clos ? 'Rouvrir le test' : 'Ouvrir le test'); el('t-clore').disabled = !ouvert; el('t-projeter').disabled = !clos; el('t-carte-questions').hidden = !T || !cleTest;
+    if (!T || !cleTest) { if (!T) dire('t-etat', '– Test non ouvert.'); el('t-joueurs').replaceChildren(); return; }
+    const C = await corrigerTous(), fini = j.filter(p => (T.rep.get(p.pid) || {}).v).length;
+    dire('t-etat', `${ouvert ? '● Test ouvert' : '■ Test clos'} · ${fini} terminé${fini > 1 ? 's' : ''} sur ${j.length}` + (T.neu.length ? ` · ${T.neu.length} question${T.neu.length > 1 ? 's' : ''} neutralisée${T.neu.length > 1 ? 's' : ''}` : ''));
+    el('t-joueurs').replaceChildren(...j.map(p => { const c = C.get(p.pid), x = c.x, tr = document.createElement('tr'); cellules(tr, [`${p.av} ${p.pseudo}`, `${p.nom} ${p.prenom}`, x && x.v ? '✓ terminé' : clos ? (x ? '■ clos, dernières réponses reçues' : '■ clos, rien reçu') : '● en cours', x ? Object.keys(x.rep).length + ' / ' + tirage.length : '0', clos && c.r ? c.r.note + (c.r.reussite ? ' ✓ Réussi' : ' ✗ Non réussi') : '—']); return tr; }));
+    el('t-questions').replaceChildren(...tirage.slice().sort((a, b) => a.num - b.num).map(q => {
+      let n = 0, ok = 0; for (const c of C.values()) { const l = c.lignes.find(y => y.num === q.num); if (c.x && c.x.rep[q.num] !== undefined) { n++; if (l && l.reponse === l.bonne) ok++; } }
+      const tr = document.createElement('tr'), a = document.createElement('span'), z = document.createElement('div'), k = cleTest[q.num], neu = T.neu.includes(q.num); z.hidden = true; z.className = 'avis';
+      z.textContent = `Bonne réponse : ${q.propositions[k[0]]}. ${k[1]} (${k[3]}) Source : ${k[2]}`;
+      a.append(bouton('Correction', () => { z.hidden = !z.hidden; }, true), bouton(neu ? 'Rétablir' : 'Neutraliser', async () => { T.neu = neu ? T.neu.filter(y => y !== q.num) : T.neu.concat([q.num]); exporte = false; await garderTest(); majTest(); }, true));
+      const e = document.createElement('div'); e.append(q.enonce, z); cellules(tr, [q.num + (neu ? ' ⊘ neutralisée' : ''), q.theme, e, clos && n ? `${ok} / ${n}` : '—', a]); return tr;
+    }));
+  }
+  el('t-ouvrir').onclick = () => ouvrirTest(true);
+  el('t-clore').onclick = () => { const r = [...S.joueurs.keys()].filter(p => !(T.rep.get(p) || {}).v).length; if (window.confirm(r ? `${r} étudiant${r > 1 ? 's n\'ont' : ' n\'a'} pas validé. Leurs dernières réponses reçues seront notées. Clore quand même ?` : 'Clore le test ?')) cloreTest(); };
+  el('t-projeter').onclick = async () => {
+    if (!window.confirm('Afficher les notes du test, par pseudo, sur l\'écran PROJECTION et chez les étudiants ?')) return;
+    const C = await corrigerTous(), l = []; for (const p of S.joueurs.values()) { const c = C.get(p.pid); if (c.x && c.r) l.push([await public_(p.pid), p.pseudo, p.av, c.r.note]); }
+    await ordre({ k: 'clt', j: l.sort((a, b) => b[3] - a[3]) }); dire('t-etat', '✓ Classement du test projeté.');
+  };
 
   // ---- réception d'un fichier : validation, écriture sur disque, puis accusé ----
   function ouvrirLivraison(meta) {
@@ -364,7 +468,7 @@
     const n = signalements.length; signalements = SIG.ajouterSignalement(signalements, rec);
     if (signalements.length !== n) { exporte = false; await sauverSignalements(); majSignalements(); }
   }
-  const libelleQ = q => QS.has(q) ? 'Question ' + q : LIVRABLES.has(q) ? 'Exercice ' + LIVRABLES.get(q).exercice : q;
+  const libelleQ = q => QS.has(q) ? 'Question ' + q : /^B\d+$/.test(q) ? 'Test, question ' + q.slice(1) + ' de la banque' : LIVRABLES.has(q) ? 'Exercice ' + LIVRABLES.get(q).exercice : q;
   function majSignalements() {
     const n = SIG.aApprouver(signalements); dire('nb-signal', n ? `(${n} à approuver)` : '');
     el('corps-signalements').replaceChildren(...signalements.map(r => {
@@ -388,6 +492,7 @@
   // ---- écran « En direct » ----
   function majTour() {
     if (!TDC || !pret) return;
+    majTest();
     const q = qCourante(), d = QS.get(q), n = q ? SE.nbReponses(S, q) : 0, t = S.joueurs.size, close = q && SE.etat(S, q) === 'close';
     dire('nb-inscrits', `${t} inscrit${t > 1 ? 's' : ''}`);
     dire('diapo-courante', diapo ? `Diapositive courante : ${diapo.n || '—'}` : 'Diapositive courante : aucun signal reçu');
@@ -430,7 +535,7 @@
     dire('statut-plan-b', '● Envoi en cours…');
     const ok = await relay.post(relay.tS, { k: 'S', n, g }); signalDiapo({ k: 'S', n, g });
     const v = lire(g);
-    dire('statut-plan-b', !ok ? '✗ Envoi impossible : relais injoignable.' : v ? `✓ Page ${n} : ${v.q ? (v.c ? 'correction de la Question ' : 'Question ') + v.q : libelleQ(v.ex)} affichée chez les étudiants.` : `▲ Page ${n} : ni Question ni livrable sur cette page.`);
+    dire('statut-plan-b', v && v.test ? (v.c ? `✓ Page ${n} : fin du test, voir l'onglet « Test final ».` : `✓ Page ${n} : test final ouvert chez les étudiants.`) : !ok ? '✗ Envoi impossible : relais injoignable.' : v ? `✓ Page ${n} : ${v.q ? (v.c ? 'correction de la Question ' : 'Question ') + v.q : libelleQ(v.ex)} affichée chez les étudiants.` : `▲ Page ${n} : ni Question ni livrable sur cette page.`);
   }
   el('btn-plan-b').onclick = () => { const n = +el('plan-b').value; if (n) piloter(n, JOUR.pages[n] || ''); };
   for (const l of LIVRABLES.values()) el('boutons-livrables').append(bouton(`Ouvrir l'exercice ${l.exercice}`, () => piloter(+(Object.keys(JOUR.pages).find(k => JOUR.pages[k] === l.id) || 0), l.id)));
@@ -466,13 +571,23 @@
   };
 
   // ---- export de la séance (règle 34) ----
-  el('btn-exporter').onclick = () => {
+  el('btn-exporter').onclick = async () => {
     const textes = q => ({ serie: QS.get(q).q, page: QS.get(q).p, o: QS.get(q).o, expl: CLE[q].e['ABCD'.indexOf(CLE[q].b)] + ' À retenir : ' + CLE[q].ret });
     const p = EX.exporterCours({ numero: JEU, titre: TITRE, date: jourISO(), seance: `${JOUR.titre} (${sid})` }, {
       joueurs: [...S.joueurs.values()], cours: { n: SE.maximum(S, CLE), lignes: j => SE.lignes(S, CLE, j.pid, textes) },
       livrables: { items: [...LIVRABLES.values()].map(l => ({ id: 'Exercice ' + l.exercice, titre: l.titre, l: l.id })), noteDe: (j, id) => noteDe(j.pid, [...LIVRABLES.values()].find(l => 'Exercice ' + l.exercice === id).id) } });
     const sig = [['Date', 'Auteur', 'Origine', 'Question ou exercice', 'Page', 'Type', 'Problème', 'Statut']].concat(signalements.map(r => [new Date(r.ts).toLocaleString('fr-FR'), r.n, r.from, libelleQ(r.qid), r.page || '', r.type, r.txt, r.st]));
-    telecharger(EX.zipStore([...p.fichiers, { name: '29_Livrables.xlsx', data: feuilleReception() }, { name: '29_Signalements.xlsx', data: feuille('Signalements', sig, [18, 30, 12, 20, 8, 30, 70, 16]) }, ...contenus('Livrables/')]), 'application/zip', p.nomZip);
+    let test = [];
+    if (T && cleTest) {
+      if (T.e === 'ouvert' && !window.confirm('Le test final est encore ouvert. Exporter les réponses reçues jusqu\'ici ?')) return;
+      const C = await corrigerTous(), clos = T.e === 'clos';
+      const k = EX.paquetTestFinal({ numero: JEU, titre: TITRE, date: jourISO(), seuil: TF.SEUIL, qs: tirage, banque, cle: cleTest, neutralisees: T.neu,
+        joueurs: [...S.joueurs.values()].map(j => { const x = T.rep.get(j.pid); return { pid: j.pid, n: j.pseudo, nom: j.nom, prenom: j.prenom, statut: x && (x.v || clos) ? 'terminé' : 'en cours', rep: x ? x.rep : {} }; }),
+        tirageDe: pid => C.get(pid).choix, corriger: j => { const c = C.get(j.pid); return { score: c.r && { note: c.r.note, b: c.r.bonnes, m: c.r.mauvaises, s: c.r.blanches }, erreurs: c.erreurs }; } });
+      if (k.erreur) { dire('statut-tdc', '✗ ' + k.erreur); return; }
+      test = k.fichiers.map(f => ({ name: 'Test_final/' + f.name, data: f.data }));
+    }
+    telecharger(EX.zipStore([...p.fichiers, ...test, { name: '29_Livrables.xlsx', data: feuilleReception() }, { name: '29_Signalements.xlsx', data: feuille('Signalements', sig, [18, 30, 12, 20, 8, 30, 70, 16]) }, ...contenus('Livrables/')]), 'application/zip', p.nomZip);
     exporte = true; dire('statut-tdc', '✓ Export téléchargé : ' + p.nomZip);
   };
 
@@ -482,7 +597,7 @@
     if (!window.confirm('Nouvelle partie : tout est remis à zéro sur tous les écrans. Confirmer ?')) return;
     await ecrire(s => s.clear());
     for (const m of [S.joueurs, S.alias, S.rep, S.etats, suivi, notes, fichiers, livraisons]) m.clear();
-    signalements = []; vue = diapo = null; gen = Date.now(); exporte = true; el('detail').hidden = true;
+    signalements = []; T = null; tirage = []; vue = diapo = null; gen = Date.now(); exporte = true; el('detail').hidden = true;
     await garderEtat(); await publierEtat(true); await publierScores(true); majTour(); majFichiers(); majSignalements();
     dire('statut-tdc', '✓ Nouvelle partie : les étudiants reviennent à l\'accueil.');
   };
@@ -511,6 +626,9 @@
     for (const r of de('dl')) L.telechargement(suivi, r.pid, r.id);
     for (const r of de('note')) notes.set(r.cle.slice(5), r.c);
     for (const r of de('sig')) signalements = r.liste || [];
+    for (const r of de('test')) T = Object.assign(r.t, { rep: new Map() });
+    for (const r of de('trep')) if (T) T.rep.set(r.pid, r.r);
+    if (T && await preparerTest()) tirage = TF.tirer(banque, T.g);
     exporte = !S.joueurs.size && !fichiers.size;
     return trouve;
   }
@@ -543,18 +661,22 @@
     el('vue-joueur').hidden = true; el('vue-tdc').hidden = false; document.title = 'TDC · Jeu 29 PSSI'; dire('bandeau-q', JOUR.titre);
     try { if (!codeTour) throw 0; [PRIVE, CLE] = await Promise.all([ENV.clesPrivees(codeTour, AC.CLES.ENC, AC.CHIFFREMENT.dechiffrer), AC.CHIFFREMENT.dechiffrer(codeTour, AC.ENC)]); }
     catch (e) { sessionStorage.removeItem('c29'); PRIVE = null; return; }     // code absent ou faux : la tour reste fermée
-    el('tour-fermee').hidden = true; el('tour-ouverte').hidden = false; el('onglets').hidden = false; dire('code-seance', sid); el('lien-projection').href = 'projection.html#sid=' + sid;
+    el('tour-fermee').hidden = true; el('tour-ouverte').hidden = false; el('onglets').hidden = false; el('onglet-test').hidden = !Object.values(JOUR.pages).includes('TEST'); dire('code-seance', sid); el('lien-projection').href = 'projection.html#sid=' + sid;
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
     await ouvrirBase(); const trouve = await charger();
     relay.sub(relay.tA, 0, ordreRecu, voyant);
     let aClore = [];
     if (!trouve) {                                                          // autre navigateur : on reprend la partie annoncée par la tour précédente
-      await AC.sleep(2000); if (etatTour) { gen = etatTour.gen; aClore = Object.keys(etatTour.clos); } await garderEtat();
+      await AC.sleep(2000);
+      if (etatTour) {
+        gen = etatTour.gen; aClore = Object.keys(etatTour.clos);
+        if (etatTour.test) { T = Object.assign({ neu: [], rep: new Map() }, etatTour.test, { e: 'ouvert' }); if (etatTour.test.e === 'clos') aClore.push('TEST'); if (await preparerTest()) tirage = TF.tirer(banque, T.g); await garderTest(); }
+      } await garderEtat();
     }
     pret = true; horloge = etatTour ? etatTour.ts : 0;
     majTour(); majFichiers(); majSignalements();
     relay.sub(relay.tP, 0, tdcMessage, voyant); relay.sub(relay.tS, 0, signalDiapo, voyant);
-    setTimeout(async () => { await file; for (const q of aClore) await clore(q); publierEtat(true); publierScores(true); }, 2500);
+    setTimeout(async () => { await file; for (const q of aClore) await (q === 'TEST' ? cloreTest() : clore(q)); publierEtat(true); publierScores(true); }, 2500);
   }
   demarrer();
 })();
