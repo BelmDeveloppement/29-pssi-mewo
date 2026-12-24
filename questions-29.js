@@ -1,5 +1,5 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.
-   Questions des trois supports (Jour 1 v11, Jour 2 v7, Jour 3 v8) et étiquettes de page. Aucune clé de réponse (règles 33 et 42).
+   Questions des trois supports (Jour 1 v12, Jour 2 v8, Jour 3 v9) et étiquettes de page. Aucune clé de réponse (règles 33 et 42).
    Fichier produit par le script privé « donnees.py » : à régénérer si les PowerPoint changent. */
 AC.QUESTIONS = {
  "PSS29J1": {
@@ -66,7 +66,7 @@ AC.QUESTIONS = {
    {
     "num": "J1-3",
     "p": 19,
-    "q": "Quelle est la formule de la gravité d'un arrêt de service ?",
+    "q": "Dans la méthode de calcul du cours, quelle est la formule de la gravité d'un arrêt de service ?",
     "o": [
      "Coût d'un jour ÷ nombre de jours d'arrêt",
      "Jours d'arrêt × coût d'un jour",
@@ -292,7 +292,7 @@ AC.QUESTIONS = {
     "o": [
      "Qu'il est installé dans les mêmes locaux administratifs que Novaria",
      "Qu'il propose le tarif le plus bas observé sur le marché de l'hébergement",
-     "Qu'il est agréé hébergeur de données de santé (HDS)",
+     "Qu'il est certifié hébergeur de données de santé (HDS)",
      "Qu'il utilise le même éditeur de logiciel que le système TéléSuivi"
     ]
    },
@@ -337,7 +337,7 @@ AC.QUESTIONS = {
      "Qu'elle est bien formulée, car elle couvre l'ensemble des systèmes de l'établissement",
      "Qu'elle ressemble à une règle recopiée d'un modèle, sans lien avec un système précis",
      "Qu'elle ne nécessite pas de propriétaire car sa formulation reste générale",
-     "Qu'elle concerne uniquement les données de santé hébergées chez un prestataire agréé"
+     "Qu'elle concerne uniquement les données de santé hébergées chez un prestataire certifié"
     ]
    },
    {
@@ -368,9 +368,9 @@ AC.QUESTIONS = {
     "q": "Quels éléments faut-il journaliser en priorité pour un dossier patient ?",
     "o": [
      "Les accès au dossier patient, avec l'identifiant, la date et l'action réalisée",
-     "Le nombre de pages imprimées par service chaque mois, pour le budget administratif",
-     "La température de la salle serveur à chaque heure de la journée",
-     "La couleur des écrans utilisés par les professionnels de l'établissement"
+     "Le contenu complet des pages ouvertes, afin de pouvoir rejouer toute la consultation",
+     "Les seules modifications du dossier, car une simple consultation ne change rien",
+     "Les seules connexions refusées, avec l'heure et le poste utilisé"
     ]
    },
    {
@@ -412,9 +412,9 @@ AC.QUESTIONS = {
     "q": "Quels éléments doivent figurer sur la fiche de version d'une PSSI ?",
     "o": [
      "Un numéro de version, la date, l'auteur, l'approbateur et une ligne de modification",
-     "La liste complète des adresses IP des postes de travail de l'établissement",
+     "Un numéro de version et une date, sans indiquer qui a rédigé ni approuvé",
      "Un simple numéro, sans date, pour éviter de multiplier les fiches administratives inutiles",
-     "Uniquement le titre du document, sans date ni auteur, pour faciliter la lecture"
+     "Le nom de l'approbateur et sa signature, car le reste se retrouve dans les courriels"
     ]
    },
    {
@@ -433,10 +433,10 @@ AC.QUESTIONS = {
     "p": 71,
     "q": "Quel document le responsable de traitement doit-il tenir à jour pour démontrer sa conformité RGPD ?",
     "o": [
-     "Le bulletin de paie de chaque professionnel, classé par service",
+     "L'analyse d'impact du traitement le plus risqué, à elle seule",
      "Le registre des activités de traitement, avec finalités et durées de conservation",
      "La liste des logiciels achetés, sans précision sur les données traitées",
-     "Le plan d'implantation des imprimantes, avec les codes d'accès administrateur et leur emplacement exact dans chaque service du bâtiment"
+     "La politique de confidentialité publiée sur le site, qui informe les patients de leurs droits"
     ]
    },
    {
@@ -464,12 +464,12 @@ AC.QUESTIONS = {
    {
     "num": "J2-19",
     "p": 83,
-    "q": "À quel rythme une PSSI doit-elle être revue, selon les bonnes pratiques présentées en cours ?",
+    "q": "Quel indicateur révèle le mieux qu'il manque une règle dans la PSSI ?",
     "o": [
-     "Uniquement après un changement de direction générale de l'établissement",
-     "Au moins une fois par an, avec un premier suivi à 6 mois",
-     "Jamais, une fois qu'elle a été validée par la direction générale",
-     "Toutes les semaines, par le RSSI seul et sans comité"
+     "Le nombre de règles qui n'ont pas encore de propriétaire identifié",
+     "Le nombre d'incidents qu'aucune règle existante ne couvrait",
+     "La part des règles déjà mises en œuvre selon le plan d'action",
+     "La part des risques résiduels validés par la direction"
     ]
    }
   ]
@@ -656,7 +656,7 @@ AC.QUESTIONS = {
    {
     "num": "J3-13",
     "p": 56,
-    "q": "Quel niveau d'impact justifie d'activer le plan de continuité d'activité ?",
+    "q": "Quel niveau d'impact justifie l'activation générale du plan de continuité d'activité ?",
     "o": [
      "Un ralentissement passager de la messagerie interne, sans conséquence directe sur la prise en charge des patients",
      "Une saisie papier réalisée comme prévu dans la procédure de repli validée",
@@ -681,7 +681,7 @@ AC.QUESTIONS = {
     "q": "Le prestataire de TéléSuivi envoie les données à un sous-traitant non certifié HDS. Que faut-il faire ?",
     "o": [
      "Accepter, car le sous-traitant est reconnu sur le marché",
-     "Exiger la certification HDS de tout maillon qui traite les données, ou refuser le transfert",
+     "Exiger la certification HDS de tout maillon qui héberge les données, ou refuser le transfert",
      "Attendre qu'un incident survienne pour vérifier la certification du sous-traitant concerné et ses pratiques",
      "Demander au patient son accord écrit, ce qui suffit à couvrir le transfert"
     ]
@@ -689,12 +689,12 @@ AC.QUESTIONS = {
    {
     "num": "J3-16",
     "p": 69,
-    "q": "Un professionnel consulte un dossier sans lien avec une prise en charge. Quelle exigence est en cause ?",
+    "q": "Avec son propre compte, un professionnel consulte un dossier sans lien avec une prise en charge. Quelle exigence est en cause ?",
     "o": [
-     "Le nombre de postes de travail installés dans le même bureau que le professionnel",
-     "La couleur de l'interface du logiciel de dossier patient utilisé par le service",
+     "Le caractère nominatif de l'accès, qui interdit le compte partagé par une équipe",
+     "La traçabilité de l'accès, qui impose de conserver l'identifiant et la date",
      "Le caractère justifié de l'accès, qui doit correspondre à une prise en charge",
-     "La disponibilité du serveur, qui doit répondre à toutes les requêtes en moins d'une seconde"
+     "La certification de l'hébergeur, qui protège les dossiers contre les accès venus de l'extérieur"
     ]
    },
    {
