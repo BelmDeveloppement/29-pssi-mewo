@@ -18,7 +18,7 @@
   const PUB = ENV.clesPubliques(AC.CLES.pub);
   let PRIVE = null, CLE = null;                                            // clé privée et corrigés : seulement avec le code
   const relay = sid.length >= 6 ? new AC.Relay(undefined, sid) : null;
-  const tF = f => 'ac' + sid + 'f' + f;                                    // un sujet de relais par fichier livré
+  const tF = f => 'ac' + sid + 'f' + f;                                    // un sujet de relais par fichier livré ; fid finit par « x » : le relais ne garde qu'une partie des sujets en h, s ou k
   const ACK_MS = 30000, DEPART = Date.now();
   const maintenant = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
   const jourISO = () => maintenant().slice(0, 10);
@@ -36,9 +36,9 @@
   const bouton = (t, f, second) => { const b = document.createElement('button'); b.className = 'action' + (second ? ' second' : ''); b.textContent = t; b.onclick = f; return b; };
 
   const LIVRABLES_TOUS = [
-    { id: 'ex1', exercice: 1, titre: 'Identification des cybermenaces', chapitre: 'Chapitre 1', item: 'Identification des principales cybermenaces', modeleUrl: 'modeles/29-modele-exercice-1-cybermenaces.docx', nomFichier: '29-modele-exercice-1-cybermenaces.docx', consigne: 'Au moins huit cybermenaces, avec source, valeur métier et impact.' },
+    { id: 'ex1', exercice: 1, titre: 'Identification des cybermenaces', chapitre: 'Chapitre 1', item: 'Identification des principales cybermenaces', modeleUrl: 'modeles/29-modele-exercice-1-cybermenaces.docx', nomFichier: '29-modele-exercice-1-cybermenaces.docx', consigne: 'Au moins huit cybermenaces, avec source, valeur métier et impact, dont trois marquées « prioritaires ».' },
     { id: 'ex2', exercice: 2, titre: 'Analyse des risques', chapitre: 'Chapitre 2', item: 'Processus d\'analyse des risques', modeleUrl: 'modeles/29-modele-exercice-2-analyse-des-risques.docx', nomFichier: '29-modele-exercice-2-analyse-des-risques.docx', consigne: 'Au moins six risques numérotés R1 à R6 : bien support, G × V, traitement et responsable ; seuil à 6.' },
-    { id: 'ex3', exercice: 3, titre: 'Rédaction d\'une politique de sécurité', chapitre: 'Chapitre 3', item: 'Mise en place de mesures de sécurité adaptées', modeleUrl: 'modeles/29-modele-exercice-3-politique-de-securite.docx', nomFichier: '29-modele-exercice-3-politique-de-securite.docx', consigne: 'Début de la PSSI : préambule et champ, trois niveaux de classification, cinq règles vérifiables avec propriétaire, parties prenantes.' },
+    { id: 'ex3', exercice: 3, titre: 'Rédaction d\'une politique de sécurité', chapitre: 'Chapitre 3', item: 'Mise en place de mesures de sécurité adaptées', modeleUrl: 'modeles/29-modele-exercice-3-politique-de-securite.docx', nomFichier: '29-modele-exercice-3-politique-de-securite.docx', consigne: 'Début de la PSSI : préambule et champ, quatre niveaux de classification, cinq règles vérifiables avec propriétaire, parties prenantes.' },
     { id: 'ex4', exercice: 4, titre: 'Conformité aux normes de cybersécurité', chapitre: 'Chapitre 4', item: 'Conformité aux normes et réglementations', modeleUrl: 'modeles/29-modele-exercice-4-conformite.docx', nomFichier: '29-modele-exercice-4-conformite.docx', consigne: 'Table de correspondance (règle, risque, texte) et au moins deux écarts avec leur mesure corrective.' },
     { id: 'ex5', exercice: 5, titre: 'Gestion des incidents de sécurité', chapitre: 'Chapitre 5', item: 'Réponse aux incidents de sécurité', modeleUrl: 'modeles/29-modele-exercice-5-gestion-incidents.docx', nomFichier: '29-modele-exercice-5-gestion-incidents.docx', consigne: 'Fuite de données chez l\'hébergeur : qualification, cellule de crise, cinq actions prioritaires et retour d\'expérience.' },
   ];
@@ -167,7 +167,7 @@
   // ---- test final (règle 33) : à son rythme, retour possible, validation définitive ----
   let banque = null, choixTest = null, numTest = 0, chargement = null;
   const testVisible = () => !!(etatTour && etatTour.test && (etatTour.test.e === 'ouvert' || (moi.test && moi.test.g === etatTour.test.g)) && !(etatTour.test.e === 'clos' && vue && vue.t > etatTour.test.t));
-  const chargerBanque = () => chargement = chargement || fetch('banque-29.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => banque = TF.depaqueter(b)).catch(() => { chargement = null; });
+  const chargerBanque = () => chargement = chargement || fetch('banque-29.json?v=7').then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => banque = TF.depaqueter(b)).catch(() => { chargement = null; });
   function afficherTest() {
     const T = etatTour.test, id = APERCU ? 'apercu' : monPublic, msg = t => dire('test-message', t);
     const vide = t => { dire('test-etat', t); dire('test-enonce', ''); msg(''); el('test-grille').replaceChildren(); el('test-choix').replaceChildren(); ['test-prec', 'test-suiv', 'test-valider'].forEach(i => { el(i).hidden = true; }); };
@@ -234,7 +234,7 @@
     if (!window.confirm(`Envoyer pour l'exercice ${l.exercice} ?\n\n${nom}\n\nL'envoi est définitif.`)) return;
     el('btn-envoyer').disabled = true; dire('statut-envoi', '● Envoi en cours…');
     const scelle = await ENV.chiffrer(new Uint8Array(await f.arrayBuffer()));   // la clé du fichier part dans l'en-tête scellé
-    const fid = AC.rid(12), morceaux = L.decouper(scelle.ct, AC.CH);
+    const fid = AC.rid(12) + 'x', morceaux = L.decouper(scelle.ct, AC.CH);
     attente.set(fid, l);
     let parti = await versTour({ k: 'lvh', cle: scelle.cle, iv: scelle.iv, fid, id: l.id, pseudo: moi.pseudo, nom: moi.nom, prenom: moi.prenom, nomFichier: nom, date: maintenant(), n: morceaux.length });
     for (let i = 0; i < morceaux.length && parti; i++) parti = await relay.post(tF(fid), { fid, i, n: morceaux.length, d: morceaux[i] });
@@ -395,7 +395,7 @@
     if (cleTest) return true;
     try {
       await chargerBanque();
-      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'banque-29-cles.js?v=4'; s.onload = ok; s.onerror = ko; document.head.append(s); });
+      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'banque-29-cles.js?v=7'; s.onload = ok; s.onerror = ko; document.head.append(s); });
       cleTest = await AC.CHIFFREMENT.dechiffrer(codeTour, AC.ENC_TEST); return !!banque;
     } catch (e) { cleTest = null; return false; }
   }
@@ -605,7 +605,7 @@
   // ---- test de transfert et aperçu ----
   el('btn-test').onclick = async () => {
     const st = t => dire('statut-test', t), o = new Uint8Array(300 * 1024).map((_, i) => i % 251), contenu = ENV.b64(o);
-    const fid = 'test' + AC.rid(8), morceaux = L.decouper(contenu, AC.CH), r = L.reassembleur(), t0 = Date.now();
+    const fid = 'test' + AC.rid(8) + 'x', morceaux = L.decouper(contenu, AC.CH), r = L.reassembleur(), t0 = Date.now();
     relay.sub(tF(fid), 0, x => {
       const recu = x && x.fid === fid ? r.recevoir(x) : null; if (recu == null) return;
       st(recu === contenu ? `✓ Test réussi : 300 Ko intacts en ${((Date.now() - t0) / 1000).toFixed(1)} s.` : '✗ Test échoué : contenu reçu différent. Ne pas utiliser la tour en séance.');

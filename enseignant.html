@@ -6,7 +6,7 @@
 <title>TDC · Jeu 29 PSSI</title>
 <script>
   /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Lien du document enseignant : enseignant.html#sid=…&c=… (règle 42). */
-  location.replace('livrables-29.html' + location.hash);
+  location.replace((/sid=PSS29RF(&|$)/.test(location.hash) ? 'remise-29.html' : 'livrables-29.html') + location.hash);
 </script>
 </head>
 <body><p>Ouverture de la tour de contrôle…</p></body>

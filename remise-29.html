@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOUEUR · Remise finale · Jeu 29 PSSI</title>
+<link rel="stylesheet" href="style-29.css?v=7">
+</head>
+<body>
+<div id="bandeau-apercu" hidden></div>
+<header>
+  <span class="titre">Jeu 29 · PSSI</span>
+  <span id="bandeau-q">Remise finale</span>
+  <span class="voyant" id="voyant" aria-live="polite">■ Synchro : en attente</span>
+</header>
+<main>
+
+<!-- ================= ÉTUDIANT ================= -->
+<div id="vue-joueur" hidden>
+  <section class="carte">
+    <h2>PSSI complète et charte d'utilisation</h2>
+    <p id="echeance"></p>
+    <p>Vous pouvez remplacer un document jusqu'à l'échéance : la dernière version compte. Vos fichiers et votre nom sont chiffrés : seul votre enseignant les lit.</p>
+  </section>
+  <section class="carte" id="accueil">
+    <h2>Qui êtes-vous ?</h2>
+    <p>Saisissez les mêmes nom et prénom que pendant les trois journées.</p>
+    <div class="champs">
+      <div><label for="nom">Nom</label><input id="nom" autocomplete="family-name" maxlength="60"></div>
+      <div><label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name" maxlength="60"></div>
+    </div>
+    <p><button class="action" id="btn-entrer">Continuer</button></p>
+    <p class="statut" id="statut-accueil" role="status"></p>
+  </section>
+  <div id="remise" hidden>
+    <p class="ligne"><strong id="qui"></strong> <button class="action second" id="btn-sortir">Ce n'est pas moi : changer d'étudiant</button></p>
+    <div id="documents"></div>
+    <details class="carte"><summary>Secours : l'envoi ne marche pas, ou je veux signaler un problème</summary>
+      <p>Réessayez avec une autre connexion, par exemple le partage de votre téléphone. Si cela échoue encore, envoyez vos fichiers par courriel à votre enseignant avant l'échéance.</p>
+      <p><button class="action second" id="btn-resync-joueur">Resynchroniser</button></p>
+      <h3>Signaler un problème (non anonyme)</h3>
+      <label for="signal-type">Type de problème</label><select id="signal-type"></select>
+      <label for="signal-texte">Décrivez le problème</label>
+      <textarea id="signal-texte" maxlength="500"></textarea>
+      <p><button class="action" id="btn-signaler">Signaler</button></p>
+      <p class="statut" id="statut-signal" role="status"></p>
+    </details>
+  </div>
+</div>
+
+<!-- ================= TDC (enseignant : lien secret du document enseignant) ================= -->
+<div id="vue-tdc" hidden>
+ <p class="avis" id="tour-fermee">■ Tour fermée. Ouvrez-la avec le lien complet du document enseignant.</p>
+ <div id="tour-ouverte" hidden>
+  <section class="carte">
+    <h2>Réception des documents</h2>
+    <p>Les fichiers déposés pendant que la tour était fermée arrivent à l'ouverture. Données personnelles : à ranger dans « resultats », jamais à publier.</p>
+    <p class="statut" id="rec-bilan" role="status"></p>
+    <p class="statut" id="rec-etat" role="status"></p>
+    <div class="ligne">
+      <button class="action" id="btn-exporter">Exporter la remise (.zip)</button>
+      <button class="action second" id="btn-resync">Resynchroniser</button>
+      <button class="action second" id="btn-apercu">Aperçu joueur</button></div>
+    <div class="defile"><table><thead><tr><th>Nom</th><th>Prénom</th><th>Document</th><th>Réception</th><th>Date</th><th>Versions</th><th>Nom du fichier</th><th class="col-note">Note</th></tr></thead><tbody id="corps-suivi"></tbody></table></div>
+    <div id="cadre-apercu" hidden><iframe id="iframe-apercu" title="Aperçu joueur" style="width:100%;max-width:760px;height:640px;border:3px solid #FF8A3D"></iframe></div>
+  </section>
+  <section class="carte" id="carte-notation" hidden>
+    <h2>Notation (trois critères : 0, 2, 3 ou 5)</h2>
+    <div class="champs">
+      <div><label for="notation-joueur">Étudiant</label><select id="notation-joueur"></select></div>
+      <div><label for="notation-doc">Document</label><select id="notation-doc"></select></div>
+      <div><label for="c1">Pertinence</label><select id="c1"><option>0</option><option>2</option><option>3</option><option>5</option></select><p id="g1"></p></div>
+      <div><label for="c2">Méthode</label><select id="c2"><option>0</option><option>2</option><option>3</option><option>5</option></select><p id="g2"></p></div>
+      <div><label for="c3">Qualité</label><select id="c3"><option>0</option><option>2</option><option>3</option><option>5</option></select><p id="g3"></p></div>
+    </div>
+    <p><button class="action" id="btn-noter">Enregistrer la note</button></p>
+  </section>
+  <section class="carte"><h2>Signalements (non anonymes, à approuver) <span id="nb-signal"></span></h2>
+    <div class="defile"><table><thead><tr><th>Date</th><th>Auteur</th><th>Type</th><th>Problème</th><th>Statut</th><th></th></tr></thead><tbody id="corps-signalements"></tbody></table></div>
+    <label for="signal-prof">Signaler moi-même</label>
+    <textarea id="signal-prof" maxlength="500"></textarea>
+    <div class="ligne"><button class="action" id="btn-signal-prof">Signaler</button>
+      <button class="action second" id="btn-backlog">Revue de backlog (CSV)</button></div>
+  </section>
+  <section class="carte"><h2>Remise à zéro</h2>
+    <p>Efface la liste, les notes et les fichiers, dans ce navigateur et sur le relais. À lancer après un essai, ou une fois la remise terminée et exportée.</p>
+    <p><button class="action second" id="btn-reset">Nouvelle partie</button></p>
+    <p class="statut" id="statut-tdc" role="status"></p>
+  </section>
+ </div>
+</div>
+</main>
+<footer>© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Source : production de l'auteur.</footer>
+
+<script>var AC = {};   // requis par le moteur commun avant son chargement</script>
+<script src="moteur/transport/relais.js?v=7"></script>
+<script src="moteur/transport/depot.js?v=7"></script>
+<script src="moteur/moteur/classement.js?v=7"></script>
+<script src="moteur/moteur/points-cours.js?v=7"></script>
+<script src="moteur/moteur/seance-cours.js?v=7"></script>
+<script src="moteur/moteur/livrables.js?v=7"></script>
+<script src="moteur/moteur/remises.js?v=7"></script>
+<script src="moteur/moteur/export.js?v=7"></script>
+<script src="moteur/moteur/signalements.js?v=7"></script>
+<script src="moteur/moteur/apercu.js?v=7"></script>
+<script src="moteur/moteur/voyant.js?v=7"></script>
+<script src="moteur/moteur/chiffrement.js?v=7"></script>
+<script src="moteur/moteur/enveloppe.js?v=7"></script>
+<script src="cles-tour.js?v=7"></script>
+<script src="remise-29.js?v=7"></script>
+</body>
+</html>
