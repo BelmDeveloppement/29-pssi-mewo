@@ -1,5 +1,5 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.
-   Questions des trois supports (Jour 1 v10, Jour 2 v6, Jour 3 v7) et étiquettes de page. Aucune clé de réponse (règles 33 et 42).
+   Questions des trois supports (Jour 1 v11, Jour 2 v7, Jour 3 v8) et étiquettes de page. Aucune clé de réponse (règles 33 et 42).
    Fichier produit par le script privé « donnees.py » : à régénérer si les PowerPoint changent. */
 AC.QUESTIONS = {
  "PSS29J1": {
