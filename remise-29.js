@@ -6,7 +6,7 @@
   const el = id => document.getElementById(id), dire = (id, t) => { el(id).textContent = t; };
   const JEU = '29', sid = 'PSS29RF';
   const ECHEANCE = Date.parse('2027-02-03T23:59:59+01:00'), ECHEANCE_TXT = 'mercredi 3 février 2027 à 23 h 59 (heure de Paris)';
-  const NOTATION = false;                                                  // activée quand l'auteur aura validé la grille
+  const NOTATION = true;                                                   // grille validée par l'auteur le 25/12/2026
   const DOCS = [
     { id: 'PSSI', titre: 'PSSI complète', consigne: 'Votre PSSI de Novaria, avec en annexe la table de correspondance (exercice 4) et le registre des risques R1 à R6 à jour. Fichier Word (.docx).',
       grille: ['Périmètre précis, rôles et données de santé de Novaria ; chaque règle répond à un risque R1 à R6.', 'Au moins cinq règles vérifiables, avec propriétaire et contrôle ; quatre niveaux de classification ; table de correspondance avec ses écarts.', 'Version datée et approuvée, revue prévue, sources citées, ensemble cohérent.'] },
@@ -161,21 +161,24 @@
 
   const lignes = () => [...S.joueurs.values()].sort((a, b) => (a.nom + ' ' + a.prenom).localeCompare(b.nom + ' ' + b.prenom, 'fr')).flatMap(j => DOCS.map(d => {
     const v = versions(j.pid, d.id), c = R.courante(v), n = notes.get(j.pid + '|' + d.id);
-    return { j, d, v, c, etat: R.etat(v, ECHEANCE), note: n ? L.noteLivrable(n) : null, criteres: n || ['', '', ''] };
+    const vaut = n && c && n.fid === c.fid;                                 // une note ne vaut que pour la version lue
+    return { j, d, v, c, etat: R.etat(v, ECHEANCE), note: vaut ? L.noteLivrable(n.c) : null, aRevoir: !!n && !vaut, criteres: vaut ? n.c : ['', '', ''] };
   }));
+  const libNote = x => x.note !== null ? x.note.toFixed(1).replace('.', ',') + ' / 20' : x.aRevoir ? '▲ nouvelle version, à renoter' : x.c ? '● non noté' : '';
+  let majGrille = () => {};
   function majTour() {
     const l = lignes();
     dire('rec-bilan', l.length ? DOCS.map(d => { const x = l.filter(y => y.d === d), n = x.filter(y => y.c).length; return `${d.titre} : ${n} / ${x.length} reçue${n > 1 ? 's' : ''}`; }).join(' · ') : 'Aucun étudiant connu pour le moment.');
     if (attente.size) dire('rec-etat', `▲ ${attente.size} fichier${attente.size > 1 ? 's' : ''} annoncé${attente.size > 1 ? 's' : ''} mais pas encore récupéré${attente.size > 1 ? 's' : ''} : cliquez sur « Resynchroniser ».`);
-    el('corps-suivi').replaceChildren(...l.map(x => cellules(document.createElement('tr'), [x.j.nom, x.j.prenom, x.d.titre, x.etat, x.c ? dateHeure(x.c.ts) : '', x.v.length ? String(x.v.length) : '', x.c ? x.c.nomFichier : ''].concat(NOTATION ? [x.note === null ? '● non noté' : x.note + ' / 20'] : []))));
-    const s = el('notation-joueur'), v = s.value; s.replaceChildren(...[...S.joueurs.values()].map(j => new Option(`${j.nom} ${j.prenom}`, j.pid))); if (v) s.value = v;
+    el('corps-suivi').replaceChildren(...l.map(x => cellules(document.createElement('tr'), [x.j.nom, x.j.prenom, x.d.titre, x.etat, x.c ? dateHeure(x.c.ts) : '', x.v.length ? String(x.v.length) : '', x.c ? x.c.nomFichier : ''].concat(NOTATION ? [libNote(x)] : []))));
+    const s = el('notation-joueur'), v = s.value; s.replaceChildren(...[...S.joueurs.values()].map(j => new Option(`${j.nom} ${j.prenom}`, j.pid))); if (v) s.value = v; if (s.value !== v) majGrille();
   }
   const telecharger = (donnees, type, nom) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([donnees], { type })); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
   const feuille = (nom, rows, widths, dec) => EX.xlsxBuild([{ name: nom, rows: rows.concat([[], [EX.COPIE]]), widths, dec, filter: true, last: rows.length }]);
   el('btn-exporter').onclick = () => {
     const l = lignes(); if (!l.length) return dire('rec-etat', 'Rien à exporter pour le moment.');
     const tete = ['Nom', 'Prénom', 'Document', 'Réception', 'Date', 'Versions', 'Nom du fichier'], fichiers = [];
-    const rows = [NOTATION ? tete.concat(['Pertinence', 'Méthode', 'Qualité', 'Note /20']) : tete].concat(l.map(x => [x.j.nom, x.j.prenom, x.d.titre, x.etat, x.c ? dateHeure(x.c.ts) : '', x.v.length, x.c ? x.c.nomFichier : ''].concat(NOTATION ? [...x.criteres, x.note === null ? '● en attente' : x.note] : [])));
+    const rows = [NOTATION ? tete.concat(['Pertinence', 'Méthode', 'Qualité', 'Note /20']) : tete].concat(l.map(x => [x.j.nom, x.j.prenom, x.d.titre, x.etat, x.c ? dateHeure(x.c.ts) : '', x.v.length, x.c ? x.c.nomFichier : ''].concat(NOTATION ? [...x.criteres, x.note === null ? libNote(x) : x.note] : [])));
     fichiers.push({ name: '29_Remise_finale.xlsx', data: feuille('Remise finale', rows, [20, 18, 24, 20, 22, 10, 52, 12, 12, 12, 14], [10]) });
     if (signalements.length) fichiers.push({ name: '29_Signalements.xlsx', data: feuille('Signalements', [['Date', 'Auteur', 'Type', 'Problème', 'Statut']].concat(signalements.map(r => [new Date(r.ts).toLocaleString('fr-FR'), r.n, r.type, r.txt, r.st])), [18, 30, 30, 70, 16]) });
     for (const x of l) x.v.forEach((f, i) => fichiers.push({ name: f === x.c ? `${x.d.id}/${f.nomFichier}` : `Versions_precedentes/${f.nomFichier.replace(/\.docx$/, '')}_v${i + 1}.docx`, data: f.octets }));
@@ -194,9 +197,12 @@
   function preparerNotation() {
     document.querySelectorAll('.col-note').forEach(x => { x.hidden = !NOTATION; }); el('carte-notation').hidden = !NOTATION; if (!NOTATION) return;
     DOCS.forEach(d => el('notation-doc').add(new Option(d.titre, d.id)));
-    const maj = () => { const g = DOC.get(el('notation-doc').value).grille, n = notes.get(el('notation-joueur').value + '|' + el('notation-doc').value) || [0, 0, 0]; [1, 2, 3].forEach(i => { dire('g' + i, g[i - 1]); el('c' + i).value = n[i - 1]; }); };
-    el('notation-doc').onchange = el('notation-joueur').onchange = maj; maj();
-    el('btn-noter').onclick = async () => { const p = el('notation-joueur').value; if (!p) return; const k = p + '|' + el('notation-doc').value, c = [1, 2, 3].map(i => +el('c' + i).value); notes.set(k, c); exporte = false; await enregistrer({ cle: 'note|' + k, type: 'note', k, c }); majTour(); };
+    const maj = () => { const g = DOC.get(el('notation-doc').value).grille, n = (notes.get(el('notation-joueur').value + '|' + el('notation-doc').value) || { c: [0, 0, 0] }).c; dire('statut-note', ''); [1, 2, 3].forEach(i => { dire('g' + i, g[i - 1]); el('c' + i).value = n[i - 1]; }); };
+    majGrille = maj; el('notation-doc').onchange = el('notation-joueur').onchange = maj; maj();
+    el('btn-noter').onclick = async () => { const p = el('notation-joueur').value, id = el('notation-doc').value, doc = R.courante(versions(p, id));
+      if (!doc) return dire('statut-note', '✗ Aucun document reçu : rien à noter.');
+      const k = p + '|' + id, n = { c: [1, 2, 3].map(i => +el('c' + i).value), fid: doc.fid }; notes.set(k, n); exporte = false; await enregistrer(Object.assign({ cle: 'note|' + k, type: 'note', k }, n)); majTour();
+      dire('statut-note', `✓ Note enregistrée : ${L.noteLivrable(n.c).toFixed(1).replace('.', ',')} / 20.`); };
   }
 
   // ---- signalements (règle 11) ----
@@ -235,7 +241,7 @@
     for (const s of ['PSS29J1', 'PSS29J2', 'PSS29J3']) (await inscritsDuJour(s)).forEach(inscrire);
     for (const x of de('fic')) { inscrire(x); recus.set(x.fid, x); }
     for (const x of de('ref')) refuses.add(x.fid);
-    for (const x of de('note')) notes.set(x.k, x.c);
+    for (const x of de('note')) notes.set(x.k, { c: x.c, fid: x.fid });
     for (const x of de('sig')) signalements = x.liste;
     exporte = !recus.size; preparerNotation(); majTour(); majSignalements();
     // Remise à zéro faite depuis un autre navigateur : lue sur le relais avant de reprendre les fichiers.
