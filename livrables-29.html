@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JOUEUR · Jeu 29 PSSI</title>
-<link rel="stylesheet" href="style-29.css?v=7">
+<link rel="stylesheet" href="style-29.css?v=9">
 </head>
 <body>
 <div id="bandeau-apercu" hidden></div>
@@ -12,8 +12,10 @@
   <span class="titre">Jeu 29 · PSSI</span>
   <span id="bandeau-q" aria-live="polite">Bienvenue</span>
   <span id="mon-score"></span>
+  <button class="action second" id="btn-contexte" type="button">Contexte</button>
   <span class="voyant" id="voyant" aria-live="polite">■ Synchro : en attente</span>
 </header>
+<dialog id="fen-contexte" aria-label="Contexte Novaria"><div id="contexte"></div><div class="ligne"><button class="action" id="ctx-fermer" type="button">Fermer</button> <button class="action second" id="ctx-projeter" type="button" hidden>Afficher en projection</button> <span id="ctx-etat" role="status"></span></div></dialog>
 <nav id="onglets" hidden>
   <button data-onglet="direct" aria-pressed="true">En direct</button>
   <button data-onglet="fichiers" aria-pressed="false">Livrables</button>
@@ -27,7 +29,7 @@
 <div id="vue-joueur">
   <section class="carte" id="accueil">
     <h2>Entrer dans la séance</h2>
-    <p>Votre nom et votre prénom sont chiffrés : seul votre enseignant les lit. Votre pseudo et votre avatar sont affichés dans le classement.</p>
+    <p>Votre nom et votre prénom sont chiffrés pendant l'envoi. Ils peuvent être projetés en classe, pour suivre qui a répondu. Votre pseudo et votre avatar sont affichés dans le classement.</p>
     <div class="champs">
       <div><label for="nom">Nom</label><input id="nom" autocomplete="family-name" maxlength="60"></div>
       <div><label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name" maxlength="60"></div>
@@ -103,7 +105,7 @@
       <p class="statut" id="diapo-courante">Diapositive courante : —</p>
       <p id="q-texte"></p>
       <p class="statut" id="q-compte"></p>
-      <p id="q-absents"></p>
+      <div id="bloc-suivi" hidden><h3 id="suivi-titre">Qui a répondu ?</h3><div class="suivi" id="suivi"></div></div>
       <div class="ligne">
         <button class="action" id="btn-clore" disabled>Clore et corriger</button>
         <button class="action second" id="btn-detail" disabled>Correction très détaillée</button>
@@ -202,23 +204,26 @@
 <footer>© 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés. Source : production de l'auteur.</footer>
 
 <script>var AC = {};   // requis par le moteur commun avant son chargement</script>
-<script src="moteur/transport/relais.js?v=7"></script>
-<script src="moteur/moteur/classement.js?v=7"></script>
-<script src="moteur/moteur/points-cours.js?v=7"></script>
-<script src="moteur/moteur/seance-cours.js?v=7"></script>
-<script src="moteur/moteur/test-final.js?v=7"></script>
-<script src="moteur/moteur/bilan-test.js?v=7"></script>
-<script src="moteur/moteur/livrables.js?v=7"></script>
-<script src="moteur/moteur/export.js?v=7"></script>
-<script src="moteur/moteur/signalements.js?v=7"></script>
-<script src="moteur/moteur/apercu.js?v=7"></script>
-<script src="moteur/moteur/voyant.js?v=7"></script>
-<script src="moteur/moteur/chiffrement.js?v=7"></script>
-<script src="moteur/moteur/enveloppe.js?v=7"></script>
-<script src="cles-tour.js?v=7"></script>
-<script src="questions-29.js?v=7"></script>
-<script src="corriges-29.js?v=7"></script>
+<script src="moteur/transport/relais.js?v=9"></script>
+<script src="moteur/moteur/classement.js?v=9"></script>
+<script src="moteur/moteur/points-cours.js?v=9"></script>
+<script src="moteur/moteur/seance-cours.js?v=9"></script>
+<script src="moteur/moteur/test-final.js?v=9"></script>
+<script src="moteur/moteur/bilan-test.js?v=9"></script>
+<script src="moteur/moteur/livrables.js?v=9"></script>
+<script src="moteur/moteur/export.js?v=9"></script>
+<script src="moteur/moteur/signalements.js?v=9"></script>
+<script src="moteur/moteur/apercu.js?v=9"></script>
+<script src="moteur/moteur/voyant.js?v=9"></script>
+<script src="moteur/moteur/suivi.js?v=9"></script>
+<script src="moteur/moteur/contexte.js?v=9"></script>
+<script src="moteur/moteur/chiffrement.js?v=9"></script>
+<script src="moteur/moteur/enveloppe.js?v=9"></script>
+<script src="cles-tour.js?v=9"></script>
+<script src="questions-29.js?v=9"></script>
+<script src="contexte-29.js?v=9"></script>
+<script src="corriges-29.js?v=9"></script>
 <script src="config-seance.js" onerror="window.CONFIG_SEANCE = {}"></script>
-<script src="app-29.js?v=7"></script>
+<script src="app-29.js?v=9"></script>
 </body>
 </html>
