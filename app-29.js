@@ -38,10 +38,13 @@
   const LIVRABLES_TOUS = [
     { id: 'ex1', exercice: 1, titre: 'Identification des cybermenaces', chapitre: 'Chapitre 1', item: 'Identification des principales cybermenaces', modeleUrl: 'modeles/29-modele-exercice-1-cybermenaces.docx', nomFichier: '29-modele-exercice-1-cybermenaces.docx', consigne: 'Au moins huit cybermenaces, avec source, valeur métier et impact, dont trois marquées « prioritaires ».' },
     { id: 'ex2', exercice: 2, titre: 'Analyse des risques', chapitre: 'Chapitre 2', item: 'Processus d\'analyse des risques', modeleUrl: 'modeles/29-modele-exercice-2-analyse-des-risques.docx', nomFichier: '29-modele-exercice-2-analyse-des-risques.docx', consigne: 'Au moins six risques numérotés R1 à R6 : bien support, G × V, traitement et responsable ; seuil à 6.' },
-    { id: 'ex3', exercice: 3, titre: 'Rédaction d\'une politique de sécurité', chapitre: 'Chapitre 3', item: 'Mise en place de mesures de sécurité adaptées', modeleUrl: 'modeles/29-modele-exercice-3-politique-de-securite.docx', nomFichier: '29-modele-exercice-3-politique-de-securite.docx', consigne: 'Début de la PSSI : préambule et champ, quatre niveaux de classification, cinq règles vérifiables avec propriétaire, parties prenantes.' },
-    { id: 'ex4', exercice: 4, titre: 'Conformité aux normes de cybersécurité', chapitre: 'Chapitre 4', item: 'Conformité aux normes et réglementations', modeleUrl: 'modeles/29-modele-exercice-4-conformite.docx', nomFichier: '29-modele-exercice-4-conformite.docx', consigne: 'Table de correspondance (règle, risque, texte) et au moins deux écarts avec leur mesure corrective.' },
+    { id: 'ex3', exercice: 3, titre: 'Rédaction d\'une politique de sécurité', chapitre: 'Chapitre 3', item: 'Mise en place de mesures de sécurité adaptées', modeleUrl: 'modeles/29-ma-pssi.docx', nomFichier: '29-ma-pssi.docx', consigne: 'Votre PSSI de travail : envoyez votre document « Ma PSSI », version 0.2. Il est relu, sans note. Gardez votre fichier : vous continuez demain.' },
+    { id: 'ex4', exercice: 4, titre: 'Conformité aux normes de cybersécurité', chapitre: 'Chapitre 4', item: 'Conformité aux normes et réglementations', modeleUrl: 'modeles/29-ma-pssi.docx', nomFichier: '29-ma-pssi.docx', consigne: 'Envoyez votre document « Ma PSSI » : colonne « Texte de référence » complète et, en annexe B, au moins deux écarts avec leur mesure corrective.' },
     { id: 'ex5', exercice: 5, titre: 'Gestion des incidents de sécurité', chapitre: 'Chapitre 5', item: 'Réponse aux incidents de sécurité', modeleUrl: 'modeles/29-modele-exercice-5-gestion-incidents.docx', nomFichier: '29-modele-exercice-5-gestion-incidents.docx', consigne: 'Fuite de données chez l\'hébergeur : qualification, cellule de crise, cinq actions prioritaires et retour d\'expérience.' },
   ];
+  const NON_NOTES = new Set(['ex1', 'ex3']);                                // relus, sans note : seule la PSSI complète est notée (décision de l'auteur, 31/12/2026)
+  const DANS_PSSI = new Set(['ex3', 'ex4']);
+  const ETAPES = JOUR.ecrire || {};                                        // « J'écris dans ma PSSI » : étapes du jour, par étiquette de page (ecr1 à ecr21)
   const duJour = LIVRABLES_TOUS.filter(l => Object.values(JOUR.pages).includes(l.id));
   const LIVRABLES = L.declarer(duJour.length ? duJour : LIVRABLES_TOUS);
 
@@ -53,6 +56,7 @@
     if (g === 'TEST' || g === 'TEST:c') return { test: true, c: g !== 'TEST' };
     const m = /^Q(.+?)(:c)?$/.exec(g || '');
     if (m && QS.has(m[1])) return { q: m[1], c: !!m[2] };
+    if (ETAPES[g]) return { ec: g };
     return LIVRABLES.has(g) ? { ex: g } : null;
   }
   function signalDiapo(o, meta) {
@@ -124,14 +128,20 @@
     const dedans = moi.inscrit || APERCU;
     el('accueil').hidden = dedans; el('direct').hidden = !dedans;
     const enTest = testVisible();
-    dire('bandeau-q', enTest ? 'Test final' : !vue ? (JOUR.titre || 'Bienvenue') : vue.q ? `Question ${vue.q} · page ${QS.get(vue.q).p}` : `Exercice ${LIVRABLES.get(vue.ex).exercice} · page ${vue.n || '—'}`);
+    dire('bandeau-q', enTest ? 'Test final' : !vue ? (JOUR.titre || 'Bienvenue') : vue.q ? `Question ${vue.q} · page ${QS.get(vue.q).p}` : vue.ec ? `Ma PSSI · étape ${ETAPES[vue.ec].e} sur 21 · page ${ETAPES[vue.ec].p}` : `Exercice ${LIVRABLES.get(vue.ex).exercice} · page ${vue.n || '—'}`);
     if (!dedans) { dire('statut-accueil', vue ? '● La séance a commencé : inscrivez-vous pour répondre.' : ''); return; }
     dire('statut-inscription', APERCU ? '' : moi.confirme ? `${moi.av} ${moi.pseudo} · ✓ inscription reçue` : '● Inscription envoyée, en attente de la tour de l\'enseignant.');
-    el('p-test').hidden = !enTest; el('p-attente').hidden = enTest || !!vue; el('p-question').hidden = enTest || !(vue && vue.q); el('p-livrable').hidden = enTest || !(vue && vue.ex);
+    el('p-test').hidden = !enTest; el('p-attente').hidden = enTest || !!vue; el('p-question').hidden = enTest || !(vue && vue.q); el('p-livrable').hidden = enTest || !(vue && vue.ex); el('p-ecrire').hidden = enTest || !(vue && vue.ec);
     if (enTest) { afficherTest(); return; }
     if (vue && vue.q) afficherQuestion(vue.q, vue.c);
     if (vue && vue.ex) afficherLivrable(vue.ex);
+    if (vue && vue.ec) afficherEtape(ETAPES[vue.ec]);
     afficherScore();
+  }
+  function afficherEtape(x) {
+    dire('ec-titre', `J'écris : ${x.r}`); dire('ec-ou', `Étape ${x.e} sur 21 · ${x.d} minutes · ${x.o}`);
+    el('ec-consignes').replaceChildren(...x.c.map(c => { const li = document.createElement('li'); li.textContent = c; return li; }));
+    dire('ec-verif', '✓ À vérifier : ' + x.v);
   }
   function afficherQuestion(q, correction) {
     const d = QS.get(q), bonne = etatTour && etatTour.clos[q], r = moi.rep[q], ferme = !!bonne || correction;
@@ -167,7 +177,7 @@
   // ---- test final (règle 33) : à son rythme, retour possible, validation définitive ----
   let banque = null, choixTest = null, numTest = 0, chargement = null;
   const testVisible = () => !!(etatTour && etatTour.test && (etatTour.test.e === 'ouvert' || (moi.test && moi.test.g === etatTour.test.g)) && !(etatTour.test.e === 'clos' && vue && vue.t > etatTour.test.t));
-  const chargerBanque = () => chargement = chargement || fetch('banque-29.json?v=11').then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => banque = TF.depaqueter(b)).catch(() => { chargement = null; });
+  const chargerBanque = () => chargement = chargement || fetch('banque-29.json?v=12').then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => banque = TF.depaqueter(b)).catch(() => { chargement = null; });
   function afficherTest() {
     const T = etatTour.test, id = APERCU ? 'apercu' : monPublic, msg = t => dire('test-message', t);
     const vide = t => { dire('test-etat', t); dire('test-enonce', ''); msg(''); el('test-grille').replaceChildren(); el('test-choix').replaceChildren(); ['test-prec', 'test-suiv', 'test-valider'].forEach(i => { el(i).hidden = true; }); };
@@ -210,7 +220,7 @@
     if (!l || (livrableCourant && livrableCourant.id === id)) return;       // même page rejouée : ne rien effacer
     livrableCourant = l; el('choix-livrable').value = id; el('fichier').value = '';
     dire('titre-livrable', `Exercice ${l.exercice} : ${l.titre}`); dire('consigne-livrable', `${l.consigne} ${l.chapitre} · ${l.item}.`);
-    const a = el('lien-modele'); a.href = l.modeleUrl; a.setAttribute('download', l.nomFichier);
+    const a = el('lien-modele'); a.href = l.modeleUrl; a.setAttribute('download', l.nomFichier); a.textContent = DANS_PSSI.has(id) ? 'Je n\'ai plus mon document : reprendre « Ma PSSI » vide' : '1. Télécharger le modèle';
     const recu = moi.envoyes.includes(id);
     dire('statut-modele', ''); dire('nom-final', ''); dire('statut-envoi', recu ? '✓ Livrable reçu par votre enseignant. Envoi définitif.' : '');
     el('btn-envoyer').disabled = true; el('repli').hidden = true; el('fichier').disabled = recu || APERCU;
@@ -257,7 +267,7 @@
   // ---- signaler (règle 11) : non anonyme, « à approuver » à la création, gardé hors ligne puis renvoyé ----
   SIG.TYPES_JOUEUR.forEach(t => el('signal-type').add(new Option(t, t)));
   const CLE_SIG = 'signalements29-' + sid;
-  const enCours = () => !TDC && testVisible() && choixTest && !moi.test.valide ? 'B' + choixTest[numTest].num : vue ? (vue.q || vue.ex) : '';
+  const enCours = () => !TDC && testVisible() && choixTest && !moi.test.valide ? 'B' + choixTest[numTest].num : vue ? (vue.q || vue.ex || vue.ec) : '';
   const viderFile = () => SIG.envoyerFile(localStorage, CLE_SIG, rec => versTour({ k: 'sig', rec }));
   el('btn-signaler').onclick = () => {
     const txt = el('signal-texte').value.trim();
@@ -396,7 +406,7 @@
     if (cleTest) return true;
     try {
       await chargerBanque();
-      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'banque-29-cles.js?v=11'; s.onload = ok; s.onerror = ko; document.head.append(s); });
+      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'banque-29-cles.js?v=12'; s.onload = ok; s.onerror = ko; document.head.append(s); });
       cleTest = await AC.CHIFFREMENT.dechiffrer(codeTour, AC.ENC_TEST); return !!banque;
     } catch (e) { cleTest = null; return false; }
   }
@@ -469,7 +479,7 @@
     const n = signalements.length; signalements = SIG.ajouterSignalement(signalements, rec);
     if (signalements.length !== n) { exporte = false; await sauverSignalements(); majSignalements(); }
   }
-  const libelleQ = q => QS.has(q) ? 'Question ' + q : /^B\d+$/.test(q) ? 'Test, question ' + q.slice(1) + ' de la banque' : LIVRABLES.has(q) ? 'Exercice ' + LIVRABLES.get(q).exercice : q;
+  const libelleQ = q => QS.has(q) ? 'Question ' + q : /^B\d+$/.test(q) ? 'Test, question ' + q.slice(1) + ' de la banque' : LIVRABLES.has(q) ? 'Exercice ' + LIVRABLES.get(q).exercice : ETAPES[q] ? `Ma PSSI, étape ${ETAPES[q].e}` : q;
   function majSignalements() {
     const n = SIG.aApprouver(signalements); dire('nb-signal', n ? `(${n} à approuver)` : '');
     el('corps-signalements').replaceChildren(...signalements.map(r => {
@@ -515,7 +525,7 @@
     const q = qCourante(), d = QS.get(q), n = q ? SE.nbReponses(S, q) : 0, t = S.joueurs.size, close = q && SE.etat(S, q) === 'close';
     dire('nb-inscrits', `${t} inscrit${t > 1 ? 's' : ''}`);
     dire('diapo-courante', diapo ? `Diapositive courante : ${diapo.n || '—'}` : 'Diapositive courante : aucun signal reçu');
-    dire('bandeau-q', q ? `Question ${q} · page ${d.p}` : vue && vue.ex ? libelleQ(vue.ex) : JOUR.titre);
+    dire('bandeau-q', q ? `Question ${q} · page ${d.p}` : vue && (vue.ex || vue.ec) ? libelleQ(vue.ex || vue.ec) : JOUR.titre);
     dire('q-texte', q ? d.q : 'La Question s\'ouvre toute seule quand vous affichez sa page. La page de correction la clôt.');
     dire('q-compte', q ? `${close ? '■ Close' : '● Ouverte'} · ${n} réponse${n > 1 ? 's' : ''} sur ${t}` : '');
     el('btn-clore').disabled = !q || close || !n; el('btn-detail').disabled = !q;
@@ -553,7 +563,7 @@
     dire('statut-plan-b', '● Envoi en cours…');
     const ok = await relay.post(relay.tS, { k: 'S', n, g }); signalDiapo({ k: 'S', n, g });
     const v = lire(g);
-    dire('statut-plan-b', v && v.test ? (v.c ? `✓ Page ${n} : fin du test, voir l'onglet « Test final ».` : `✓ Page ${n} : test final ouvert chez les étudiants.`) : !ok ? '✗ Envoi impossible : relais injoignable.' : v ? `✓ Page ${n} : ${v.q ? (v.c ? 'correction de la Question ' : 'Question ') + v.q : libelleQ(v.ex)} affichée chez les étudiants.` : `▲ Page ${n} : ni Question ni livrable sur cette page.`);
+    dire('statut-plan-b', v && v.test ? (v.c ? `✓ Page ${n} : fin du test, voir l'onglet « Test final ».` : `✓ Page ${n} : test final ouvert chez les étudiants.`) : !ok ? '✗ Envoi impossible : relais injoignable.' : v ? `✓ Page ${n} : ${v.q ? (v.c ? 'correction de la Question ' : 'Question ') + v.q : libelleQ(v.ex || v.ec)} : page affichée chez les étudiants.` : `▲ Page ${n} : ni Question, ni étape, ni livrable sur cette page.`);
   }
   el('btn-plan-b').onclick = () => { const n = +el('plan-b').value; if (n) piloter(n, JOUR.pages[n] || ''); };
   for (const l of LIVRABLES.values()) el('boutons-livrables').append(bouton(`Ouvrir l'exercice ${l.exercice}`, () => piloter(+(Object.keys(JOUR.pages).find(k => JOUR.pages[k] === l.id) || 0), l.id)));
@@ -567,13 +577,13 @@
     majSuivi();
     const l = reception(), b = L.bilanReception(l);
     dire('rec-bilan', b.length ? b.map(x => `Exercice ${x.exercice} : ${x.recus} / ${x.attendus} reçu${x.recus > 1 ? 's' : ''}`).join(' · ') : 'Aucun joueur inscrit pour le moment.');
-    el('corps-suivi').replaceChildren(...l.map(x => { const tr = document.createElement('tr'), n = noteDe(x.pid, x.livrable); cellules(tr, [x.pseudo, x.nom, x.prenom, 'Exercice ' + x.exercice, x.reception, x.nomFichier, x.date, n === null ? '● non noté' : n + ' / 20']); return tr; }));
+    el('corps-suivi').replaceChildren(...l.map(x => { const tr = document.createElement('tr'), n = noteDe(x.pid, x.livrable); cellules(tr, [x.pseudo, x.nom, x.prenom, 'Exercice ' + x.exercice, x.reception, x.nomFichier, x.date, NON_NOTES.has(x.livrable) ? '– relu, sans note' : n === null ? '● non noté' : n + ' / 20']); return tr; }));
     const s = el('notation-joueur'), v = s.value; s.replaceChildren(...[...S.joueurs.values()].map(j => new Option(`${j.nom} ${j.prenom}`, j.pid))); if (v) s.value = v;
   }
-  for (const l of LIVRABLES.values()) el('notation-livrable').add(new Option(`Exercice ${l.exercice}`, l.id));
+  for (const l of LIVRABLES.values()) if (!NON_NOTES.has(l.id)) el('notation-livrable').add(new Option(`Exercice ${l.exercice}`, l.id));
   el('btn-noter').onclick = () => {
     const cle = el('notation-joueur').value + '|' + el('notation-livrable').value, c = ['c1', 'c2', 'c3'].map(k => +el(k).value);
-    if (!el('notation-joueur').value) return;
+    if (!el('notation-joueur').value || !el('notation-livrable').value) return;
     notes.set(cle, c); exporte = false; enregistrer({ cle: 'note|' + cle, type: 'note', c }).catch(() => alert('Note non enregistrée : écriture impossible.')); majFichiers();
   };
   const octets = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
@@ -581,7 +591,7 @@
   const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   const feuilleReception = () => feuille('Réception', [['Pseudo', 'Nom', 'Prénom', 'Exercice', 'Réception', 'Nom du fichier', 'Date', 'Pertinence', 'Méthode', 'Qualité', 'Note /20']].concat(reception().map(x => {
     const c = notes.get(x.pid + '|' + x.livrable) || ['', '', '']; const n = noteDe(x.pid, x.livrable);
-    return [x.pseudo, x.nom, x.prenom, `Exercice ${x.exercice} · ${x.titre}`, x.reception, x.nomFichier, x.date, ...c, n === null ? '● en attente' : n]; })), [16, 18, 18, 46, 14, 52, 18, 12, 12, 12, 14], [10]);
+    return [x.pseudo, x.nom, x.prenom, `Exercice ${x.exercice} · ${x.titre}`, x.reception, x.nomFichier, x.date, ...c, NON_NOTES.has(x.livrable) ? '– relu, sans note' : n === null ? '● en attente' : n]; })), [16, 18, 18, 46, 14, 52, 18, 12, 12, 12, 14], [10]);
   const contenus = d => [...fichiers.values()].map(r => ({ name: d + r.nomFichier, data: octets(r.contenu) }));
   el('rec-xlsx').onclick = () => { telecharger(feuilleReception(), XLSX, `29-reception-fichiers-${jourISO()}.xlsx`); dire('rec-etat', '✓ Liste téléchargée.'); };
   el('rec-zip').onclick = () => {
@@ -594,7 +604,7 @@
     const textes = q => ({ serie: QS.get(q).q, page: QS.get(q).p, o: QS.get(q).o, expl: CLE[q].e['ABCD'.indexOf(CLE[q].b)] + ' À retenir : ' + CLE[q].ret });
     const p = EX.exporterCours({ numero: JEU, titre: TITRE, date: jourISO(), seance: `${JOUR.titre} (${sid})` }, {
       joueurs: [...S.joueurs.values()], cours: { n: SE.maximum(S, CLE), lignes: j => SE.lignes(S, CLE, j.pid, textes) },
-      livrables: { items: [...LIVRABLES.values()].map(l => ({ id: 'Exercice ' + l.exercice, titre: l.titre, l: l.id })), noteDe: (j, id) => noteDe(j.pid, [...LIVRABLES.values()].find(l => 'Exercice ' + l.exercice === id).id) } });
+      livrables: { items: [...LIVRABLES.values()].filter(l => !NON_NOTES.has(l.id)).map(l => ({ id: 'Exercice ' + l.exercice, titre: l.titre, l: l.id })), noteDe: (j, id) => noteDe(j.pid, [...LIVRABLES.values()].find(l => 'Exercice ' + l.exercice === id).id) } });
     const sig = [['Date', 'Auteur', 'Origine', 'Question ou exercice', 'Page', 'Type', 'Problème', 'Statut']].concat(signalements.map(r => [new Date(r.ts).toLocaleString('fr-FR'), r.n, r.from, libelleQ(r.qid), r.page || '', r.type, r.txt, r.st]));
     let test = [];
     if (T && cleTest) {

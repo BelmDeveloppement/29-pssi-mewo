@@ -8,8 +8,8 @@
   const ECHEANCE = Date.parse('2027-02-03T23:59:59+01:00'), ECHEANCE_TXT = 'mercredi 3 février 2027 à 23 h 59 (heure de Paris)';
   const NOTATION = true;                                                   // grille validée par l'auteur le 25/12/2026
   const DOCS = [
-    { id: 'PSSI', titre: 'PSSI complète', consigne: 'Votre PSSI de Novaria, avec en annexe la table de correspondance (exercice 4) et le registre des risques R1 à R6 à jour. Fichier Word (.docx).',
-      grille: ['Périmètre précis, rôles et données de santé de Novaria ; chaque règle répond à un risque R1 à R6.', 'Au moins cinq règles vérifiables, avec propriétaire et contrôle ; quatre niveaux de classification ; table de correspondance avec ses écarts.', 'Version datée et approuvée, revue prévue, sources citées, ensemble cohérent.'] },
+    { id: 'PSSI', titre: 'PSSI complète', consigne: 'Votre document « Ma PSSI », version 1.0, avec ses annexes A et B. Fichier Word (.docx).',
+      grille: ['Périmètre précis, rôles et données de santé de Novaria ; chaque règle répond à un risque R1 à R6.', 'Quatorze règles attendues (accès, mises à jour, prestataires, sauvegarde, incidents, continuité), vérifiables, avec propriétaire et contrôle ; quatre niveaux de classification ; table de correspondance avec ses écarts.', 'Version 1.0 datée, audits internes et revue prévus, dérogations encadrées, textes cités, ensemble cohérent.'] },
     { id: 'Charte', titre: 'Charte d\'utilisation', consigne: 'La charte destinée aux personnels, à partir du modèle fourni. Fichier Word (.docx).', modele: 'modeles/29-modele-charte-utilisation.docx',
       grille: ['Elle s\'adresse aux personnels et couvre les sept parties du modèle.', 'Consignes concrètes et cohérentes avec les règles de la PSSI.', 'Phrases courtes ; personne à prévenir et délai indiqués ; contrôles et sanctions mentionnés.'] },
   ];
