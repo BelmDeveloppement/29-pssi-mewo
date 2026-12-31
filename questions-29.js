@@ -1,5 +1,5 @@
 /* © 2026 SAS BELM DEVELOPPEMENT. Tous droits réservés.
-   Questions des trois supports (Jour 1 v13, Jour 2 v9, Jour 3 v11) et étiquettes de page. Aucune clé de réponse (règles 33 et 42).
+   Questions des trois supports (Jour 1 v14, Jour 2 v10, Jour 3 v12) et étiquettes de page. Aucune clé de réponse (règles 33 et 42).
    Fichier produit par le script privé « donnees.py » : à régénérer si les PowerPoint changent. */
 AC.QUESTIONS = {
  "PSS29J1": {
@@ -10,8 +10,8 @@ AC.QUESTIONS = {
    "12": "QJ1-1:c",
    "14": "QJ1-2",
    "15": "QJ1-2:c",
-   "20": "QJ1-3",
-   "21": "QJ1-3:c",
+   "19": "QJ1-3",
+   "20": "QJ1-3:c",
    "22": "QJ1-4",
    "23": "QJ1-4:c",
    "27": "QJ1-5",
@@ -20,25 +20,25 @@ AC.QUESTIONS = {
    "32": "QJ1-6:c",
    "35": "QJ1-7",
    "36": "QJ1-7:c",
-   "39": "QJ1-8",
-   "40": "QJ1-8:c",
+   "38": "QJ1-8",
+   "39": "QJ1-8:c",
    "41": "QJ1-9",
    "42": "QJ1-9:c",
-   "43": "QJ1-10",
-   "44": "QJ1-10:c",
-   "49": "QJ1-11",
-   "50": "QJ1-11:c",
-   "53": "QJ1-12",
-   "54": "QJ1-12:c",
-   "57": "QJ1-13",
-   "58": "QJ1-13:c",
-   "60": "QJ1-14",
-   "61": "QJ1-14:c",
-   "63": "QJ1-15",
-   "64": "QJ1-15:c",
-   "66": "QJ1-16",
-   "67": "QJ1-16:c",
-   "70": "ex2"
+   "44": "QJ1-10",
+   "45": "QJ1-10:c",
+   "50": "QJ1-11",
+   "51": "QJ1-11:c",
+   "55": "QJ1-12",
+   "56": "QJ1-12:c",
+   "59": "QJ1-13",
+   "60": "QJ1-13:c",
+   "62": "QJ1-14",
+   "63": "QJ1-14:c",
+   "65": "QJ1-15",
+   "66": "QJ1-15:c",
+   "68": "QJ1-16",
+   "69": "QJ1-16:c",
+   "72": "ex2"
   },
   "qs": [
    {
@@ -65,7 +65,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-3",
-    "p": 20,
+    "p": 19,
     "q": "Dans la méthode de calcul du cours, quelle est la formule de la gravité d'un arrêt de service ?",
     "o": [
      "Coût d'un jour ÷ nombre de jours d'arrêt",
@@ -120,7 +120,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-8",
-    "p": 39,
+    "p": 38,
     "q": "Un scénario est Grave (G3) avec une vraisemblance Vraisemblable (V2). Quel est son niveau de risque ?",
     "o": [
      "Faible, avec G × V = 3",
@@ -142,7 +142,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-10",
-    "p": 43,
+    "p": 44,
     "q": "Après les mesures décidées, qu'appelle-t-on le risque résiduel ?",
     "o": [
      "Le risque porté par un fournisseur, distinct de celui de l'organisation",
@@ -153,7 +153,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-11",
-    "p": 49,
+    "p": 50,
     "q": "Un attaquant dérobe un mot de passe d'administrateur puis se connecte à un autre serveur. Quelles tactiques sont réalisées ?",
     "o": [
      "Accès aux identifiants puis mouvement latéral",
@@ -164,7 +164,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-12",
-    "p": 53,
+    "p": 55,
     "q": "Une vulnérabilité affiche un score CVSS de 7,5 sur un portail TéléSuivi accessible depuis Internet. Quelle lecture est la plus juste ?",
     "o": [
      "Sévérité moyenne : le score est dans la bande 4 à 6, donc le traitement peut être différé",
@@ -175,7 +175,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-13",
-    "p": 57,
+    "p": 59,
     "q": "Quelle option de traitement décrit ISO/IEC 27005:2022 pour un risque dont l'activité à l'origine est abandonnée ?",
     "o": [
      "Éviter le risque",
@@ -186,7 +186,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-14",
-    "p": 60,
+    "p": 62,
     "q": "Lequel de ces énoncés est un événement redouté bien rédigé pour TéléSuivi ?",
     "o": [
      "Le VLAN 80 est mal segmenté par rapport aux autres réseaux de l'établissement",
@@ -197,7 +197,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-15",
-    "p": 63,
+    "p": 65,
     "q": "Un risque résiduel est accepté par la direction. Quel élément du registre doit au minimum être renseigné ?",
     "o": [
      "Le responsable, l'indicateur de suivi et la date de revue",
@@ -208,7 +208,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J1-16",
-    "p": 66,
+    "p": 68,
     "q": "Quel indicateur mesure le mieux la gouvernance des risques résiduels ?",
     "o": [
      "La durée moyenne des réunions de comité, quel que soit leur ordre du jour",
@@ -236,31 +236,31 @@ AC.QUESTIONS = {
    "30": "QJ2-6:c",
    "33": "QJ2-7",
    "34": "QJ2-7:c",
-   "35": "QJ2-8",
-   "36": "QJ2-8:c",
+   "36": "QJ2-8",
+   "37": "QJ2-8:c",
    "39": "QJ2-9",
    "40": "QJ2-9:c",
    "42": "QJ2-10",
    "43": "QJ2-10:c",
-   "46": "QJ2-11",
-   "47": "QJ2-11:c",
-   "50": "ex3",
-   "53": "QJ2-12",
-   "54": "QJ2-12:c",
-   "56": "QJ2-13",
-   "57": "QJ2-13:c",
-   "61": "QJ2-14",
-   "62": "QJ2-14:c",
-   "67": "QJ2-15",
-   "68": "QJ2-15:c",
-   "72": "QJ2-16",
-   "73": "QJ2-16:c",
-   "76": "QJ2-17",
-   "77": "QJ2-17:c",
-   "80": "QJ2-18",
-   "81": "QJ2-18:c",
-   "84": "QJ2-19",
-   "85": "QJ2-19:c"
+   "47": "QJ2-11",
+   "48": "QJ2-11:c",
+   "51": "ex3",
+   "54": "QJ2-12",
+   "55": "QJ2-12:c",
+   "57": "QJ2-13",
+   "58": "QJ2-13:c",
+   "62": "QJ2-14",
+   "63": "QJ2-14:c",
+   "68": "QJ2-15",
+   "69": "QJ2-15:c",
+   "73": "QJ2-16",
+   "74": "QJ2-16:c",
+   "77": "QJ2-17",
+   "78": "QJ2-17:c",
+   "81": "QJ2-18",
+   "82": "QJ2-18:c",
+   "85": "QJ2-19",
+   "86": "QJ2-19:c"
   },
   "qs": [
    {
@@ -342,7 +342,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-8",
-    "p": 35,
+    "p": 36,
     "q": "Que doit vérifier en priorité l'analyse d'une PSSI d'établissement de santé, au-delà de sa présentation ?",
     "o": [
      "Que la PSSI soit rigoureusement identique à celle d'un établissement voisin et comparable",
@@ -375,7 +375,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-11",
-    "p": 46,
+    "p": 47,
     "q": "Quel indicateur mesure le mieux l'application d'une mesure de sécurité ?",
     "o": [
      "Le nombre de réunions tenues par le comité de direction sur le sujet",
@@ -386,7 +386,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-12",
-    "p": 53,
+    "p": 54,
     "q": "À quel rythme une PSSI doit-elle être revue au minimum, selon les bonnes pratiques ?",
     "o": [
      "Chaque semaine, pour suivre en détail les dernières menaces publiées",
@@ -397,18 +397,18 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-13",
-    "p": 56,
+    "p": 57,
     "q": "Une dérogation à une règle de la PSSI doit-elle être acceptée ?",
     "o": [
      "Automatiquement dès que la mise en conformité dépasse un mois de travail, sans que personne ne la valide ni n'en fixe la date de fin",
-     "Justifiée, limitée dans le temps et inscrite au registre des exceptions",
+     "Justifiée, limitée dans le temps et inscrite au registre des dérogations",
      "Jamais, car elle affaiblit la politique de sécurité",
      "Oralement, par un collègue du même service"
     ]
    },
    {
     "num": "J2-14",
-    "p": 61,
+    "p": 62,
     "q": "Quels éléments doivent figurer sur la fiche de version d'une PSSI ?",
     "o": [
      "Un numéro de version, la date, l'auteur, l'approbateur et une ligne de modification",
@@ -419,7 +419,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-15",
-    "p": 67,
+    "p": 68,
     "q": "Un incident révèle qu'une règle de la PSSI ne s'applique pas à un service. Quelle est la bonne réaction ?",
     "o": [
      "Supprimer la règle, pour éviter de rendre le service dépendant d'une consigne",
@@ -430,7 +430,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-16",
-    "p": 72,
+    "p": 73,
     "q": "Quel document le responsable de traitement doit-il tenir à jour pour démontrer sa conformité RGPD ?",
     "o": [
      "L'analyse d'impact du traitement le plus risqué, à elle seule",
@@ -441,7 +441,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-17",
-    "p": 76,
+    "p": 77,
     "q": "Quelle est la première étape opérationnelle d'une démarche de conformité ?",
     "o": [
      "Inventorier les traitements de données et les systèmes qui les supportent",
@@ -452,7 +452,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-18",
-    "p": 80,
+    "p": 81,
     "q": "Un établissement confie son hébergement à un prestataire, qui subit une fuite. Qui doit notifier la CNIL ?",
     "o": [
      "Aucun des deux, car la fuite est couverte par le contrat de sous-traitance",
@@ -463,7 +463,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J2-19",
-    "p": 84,
+    "p": 85,
     "q": "Quel indicateur révèle le mieux qu'il manque une règle dans la PSSI ?",
     "o": [
      "Le nombre de règles qui n'ont pas encore de propriétaire identifié",
@@ -505,20 +505,20 @@ AC.QUESTIONS = {
    "54": "QJ3-12:c",
    "57": "QJ3-13",
    "58": "QJ3-13:c",
-   "62": "QJ3-14",
-   "63": "QJ3-14:c",
-   "66": "QJ3-15",
-   "67": "QJ3-15:c",
-   "70": "QJ3-16",
-   "71": "QJ3-16:c",
-   "74": "QJ3-17",
-   "75": "QJ3-17:c",
-   "78": "QJ3-18",
-   "79": "QJ3-18:c",
-   "82": "QJ3-19",
-   "83": "QJ3-19:c",
-   "87": "TEST",
-   "88": "TEST:c"
+   "63": "QJ3-14",
+   "64": "QJ3-14:c",
+   "67": "QJ3-15",
+   "68": "QJ3-15:c",
+   "71": "QJ3-16",
+   "72": "QJ3-16:c",
+   "75": "QJ3-17",
+   "76": "QJ3-17:c",
+   "79": "QJ3-18",
+   "80": "QJ3-18:c",
+   "83": "QJ3-19",
+   "84": "QJ3-19:c",
+   "88": "TEST",
+   "89": "TEST:c"
   },
   "qs": [
    {
@@ -666,7 +666,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J3-14",
-    "p": 62,
+    "p": 63,
     "q": "Quel élément rend un test de restauration probant pour un audit ?",
     "o": [
      "Un simple constat que le fichier de sauvegarde existe sur le serveur",
@@ -677,7 +677,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J3-15",
-    "p": 66,
+    "p": 67,
     "q": "Le prestataire de TéléSuivi envoie les données à un sous-traitant non certifié HDS. Que faut-il faire ?",
     "o": [
      "Accepter, car le sous-traitant est reconnu sur le marché",
@@ -688,7 +688,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J3-16",
-    "p": 70,
+    "p": 71,
     "q": "Avec son propre compte, un professionnel consulte un dossier sans lien avec une prise en charge. Quelle exigence est en cause ?",
     "o": [
      "Le caractère nominatif de l'accès, qui interdit le compte partagé par une équipe",
@@ -699,7 +699,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J3-17",
-    "p": 74,
+    "p": 75,
     "q": "Quelle obligation NIS2 relève de la direction, et non seulement de l'informatique ?",
     "o": [
      "Remplacer les sauvegardes par un abonnement annuel à un service en ligne",
@@ -710,7 +710,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J3-18",
-    "p": 78,
+    "p": 79,
     "q": "Une entreprise veut être conforme sans passer de certification. Quelle démarche est réaliste ?",
     "o": [
      "Suivre les étapes du chapitre, tenir les preuves datées et vérifier chaque point par des contrôles",
@@ -721,7 +721,7 @@ AC.QUESTIONS = {
    },
    {
     "num": "J3-19",
-    "p": 82,
+    "p": 83,
     "q": "Pourquoi tenir une veille réglementaire dans une démarche de conformité ?",
     "o": [
      "Pour publier chaque texte sur l'intranet, sans analyse de son impact",

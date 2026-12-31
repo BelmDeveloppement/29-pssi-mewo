@@ -167,7 +167,7 @@
   // ---- test final (règle 33) : à son rythme, retour possible, validation définitive ----
   let banque = null, choixTest = null, numTest = 0, chargement = null;
   const testVisible = () => !!(etatTour && etatTour.test && (etatTour.test.e === 'ouvert' || (moi.test && moi.test.g === etatTour.test.g)) && !(etatTour.test.e === 'clos' && vue && vue.t > etatTour.test.t));
-  const chargerBanque = () => chargement = chargement || fetch('banque-29.json?v=9').then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => banque = TF.depaqueter(b)).catch(() => { chargement = null; });
+  const chargerBanque = () => chargement = chargement || fetch('banque-29.json?v=11').then(r => { if (!r.ok) throw 0; return r.json(); }).then(b => banque = TF.depaqueter(b)).catch(() => { chargement = null; });
   function afficherTest() {
     const T = etatTour.test, id = APERCU ? 'apercu' : monPublic, msg = t => dire('test-message', t);
     const vide = t => { dire('test-etat', t); dire('test-enonce', ''); msg(''); el('test-grille').replaceChildren(); el('test-choix').replaceChildren(); ['test-prec', 'test-suiv', 'test-valider'].forEach(i => { el(i).hidden = true; }); };
@@ -396,7 +396,7 @@
     if (cleTest) return true;
     try {
       await chargerBanque();
-      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'banque-29-cles.js?v=10'; s.onload = ok; s.onerror = ko; document.head.append(s); });
+      await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'banque-29-cles.js?v=11'; s.onload = ok; s.onerror = ko; document.head.append(s); });
       cleTest = await AC.CHIFFREMENT.dechiffrer(codeTour, AC.ENC_TEST); return !!banque;
     } catch (e) { cleTest = null; return false; }
   }
